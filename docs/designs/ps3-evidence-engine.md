@@ -199,7 +199,7 @@ Source: github.com/Guten-Morgen1302/Arjuna-AI at commit 853e777, files `backend/
 ## Open Questions
 
 1. README injection: PDF says it "must not influence the result"; the meeting transcript says to mark it as a negative. Plan follows the PDF (flag, zero weight; README and comment text is never used as an anchor or as supporting evidence). Ask the organisers; changing it is a one-line policy edit.
-2. Submission deadline date is unknown. Build order below is gate-based, not date-based.
+2. Submission window is 26-29 Dec 2026 (stated by the owner, 2026-12-02). Our own hard freeze target is 26 Dec 2026; the Time-boxes below are computed backwards from that date, and the 55% go/no-go checkpoint after Gate 4 falls on the day that is 55% of the way from 2026-12-02 to the freeze (about 2026-12-15). The repo stays private until after the deadline (verified private 2026-12-02).
 3. RAM figure: 12 GB planning, 30 GB per kit. No effect while the system stays under 1.5 GB.
 4. Which languages the hidden repos use beyond JS, Python, Java, C++. Tree-sitter pack plus regex fallback covers the likely set; validate on at least one repo each in Go and TypeScript before submission.
 5. Which Judge ships (lexical, encoder, +NLI, or a Q4 LLM)? Decided by the Gate 6 ablation, not opinion.
