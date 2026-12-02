@@ -110,12 +110,11 @@ def test_wrapper_degrades_every_method(tmp_path, monkeypatch, method, params):
 def test_budget_and_ai_only_stop(tmp_path):
     engine = Engine()
     call(engine, "start", start_params(tmp_path, 0, mode="ai_only"))
-    seen = 0
-    while call(engine, "suggest")[0]["result"]["question"] is not None:
-        call(engine, "asked", {"question": "q"})
-        call(engine, "record", {"candidate_answer": "a"})
-        seen += 1
-    assert seen == config.get("SKELETON_AI_ONLY_QUESTIONS")
+    # no repositories: nothing can be grounded, so the AI-only interview ends at once (a null question) instead of guessing
+    reply = call(engine, "suggest")[0]["result"]
+    assert reply["question"] is None and reply["reason"]
+    report = call(engine, "report")[0]["result"]
+    assert report["verdict"] == "Inconclusive" and all(s["level"] is None for s in report["skills"].values())
 
 
 def test_sprt_bounds():

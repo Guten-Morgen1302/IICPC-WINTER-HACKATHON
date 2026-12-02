@@ -37,7 +37,7 @@ def _scrubbed_bullet(bullet, scrub_lines):
 
 
 def prepare(resume_path, repos, jd_path, build_results, registry=None):
-    registry = registry or Registry()
+    registry = Registry() if registry is None else registry     # an empty Registry is falsy, so `or` would drop it
     codes = []
     resume_text = read_text(resume_path)
     parsed = resume.parse(resume_text)
@@ -130,7 +130,7 @@ def prepare(resume_path, repos, jd_path, build_results, registry=None):
                          "verdict": "work stopped at the cap, so facts for this repository are partial", "source": "evidence_engine/config.py"})
     return {"brief": brief, "notes": notes, "signals": all_signals, "heuristics": heur, "codes": codes, "entries": entries,
             "requirements": reqs, "facts": facts_by_repo, "canary": canary, "resume": parsed, "registry": registry,
-            "scrubbed": scrubbed, "repo_paths": repo_paths}
+            "scrubbed": scrubbed, "repo_paths": repo_paths, "resume_text": resume_text}
 
 
 def _claims(rp, facts, scrub_lines, resume_text, registry, bad):

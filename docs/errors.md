@@ -58,6 +58,11 @@ Error *replies* (the envelope below) are reserved for protocol misuse. Every oth
 - What: the Judge exceeded its time limit; the lexical Judge was used.
 - Fix: none, recorded in notes.
 
+## JUDGE_UNAVAILABLE
+
+- What: the requested Judge is not built into this image; the lexical Judge is used.
+- Fix: none, recorded in notes.
+
 ## PROTOCOL_BAD_PARAMS
 
 - What: the request params do not match the method.

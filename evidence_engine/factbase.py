@@ -9,7 +9,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import buildlog, config, gitio, langs, manifests, stdlib_names, techs
+from . import buildlog, config, gitio, langs, manifests, stdlib_names, techs, textnorm
 
 
 class Budget(object):
@@ -44,7 +44,7 @@ def _empty(repo, head, note):
     return {"repo": repo, "head": head, "empty": True, "notes": [note], "budget_hits": [], "files": [],
             "languages": [], "symbols": [], "imports": [], "manifests": [], "tests": {"files": [], "total": 0},
             "top_file": None, "decisions": [], "roadmap": [], "injection": [], "lang_evidence": {},
-            "third_party": {"decidable": [], "imports": []}, "marker_files": {}, "build": None, "history": None, "blame": None, "skipped": {}}
+            "third_party": {"decidable": [], "imports": []}, "marker_files": {}, "doc_tokens": [], "build": None, "history": None, "blame": None, "skipped": {}}
 
 
 def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=None, run_output=None):
@@ -225,6 +225,8 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
             lang_evidence[f["lang"]] = ev
     third_party = _third_party(repo, files, file_lines, imports, registry)
 
+    doc_tokens = _doc_tokens(files, file_lines)
+
     # ---- build facts ----------------------------------------------------------------------
     build = None
     if build_result is not None or build_log is not None or run_output is not None:
@@ -256,7 +258,7 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
         "languages": languages, "symbols": symbols, "imports": imports, "manifests": manifest_facts,
         "tests": {"files": test_files, "total": sum(t["count"] for t in test_files)},
         "top_file": top_file, "decisions": decisions, "roadmap": roadmap, "injection": injection,
-        "lang_evidence": lang_evidence, "third_party": third_party, "marker_files": marker_files, "build": build, "history": history, "blame": blame, "skipped": skipped,
+        "lang_evidence": lang_evidence, "third_party": third_party, "marker_files": marker_files, "doc_tokens": doc_tokens, "build": build, "history": history, "blame": blame, "skipped": skipped,
         "budget_hits": budget.codes(),
     }
 
@@ -595,3 +597,18 @@ def _third_party(repo, files, file_lines, imports, registry):
             out.append({"file": imp["file"], "lang": lang, "target": target, "line": imp["line"], "evidence": imp["evidence"]})
     out.sort(key=lambda i: (i["file"], i["line"], i["target"]))
     return {"decidable": decidable, "imports": out[:40]}
+
+
+def _doc_tokens(files, file_lines):
+    """Sorted content tokens of the repository's README and other markdown or text files. A probe whose answer is already
+    in them can be answered by skimming the README, so it scores low on lookup resistance. (The plan also named comments
+    and docstrings; those are code, and a reader of the code is the `code-lookup` persona, which history-only probes and
+    the probe tiers address, so they are left out here to keep the metric meaningful.) Capped at 6000 tokens."""
+    seen = set()
+    for f in files:
+        lines = file_lines.get(f["path"])
+        if lines is None or f["vendored"] or f["lang"] not in ("markdown", "text"):
+            continue
+        for text in langs.decode_lines(lines):
+            seen.update(textnorm.tokens(text[:config.get("LINE_LENGTH_CAP")]))
+    return sorted(seen)[:6000]

@@ -1,6 +1,6 @@
 # Evidence Engine: a deterministic AI interviewer (IICPC Winter Hackathon 2026, PS3)
 
-Status: **Gate 3 (preparation: resume, JD, claims, forensics signals, PII scrub, grounded brief)**. All seven harness methods return schema-valid replies; the brief is built from a
+Status: **Gate 4 (interview engine: probes, planner, Judge interface, SPRT, notes, report, watchdog)**. All seven harness methods return schema-valid replies; the brief is built from a
 fact base (files, languages, symbols, imports, manifests, tests, build logs, history, blame) in which every fact
 carries an Evidence ID resolved to exact line ranges, full commit ids or verbatim log quotes. Nothing is judged yet
 (every verdict is Inconclusive). Design and gates: [docs/designs/ps3-evidence-engine.md](docs/designs/ps3-evidence-engine.md).
@@ -40,7 +40,7 @@ about 40 s, warm `smoke.sh` about 1.4 s, full `gate.sh` about 7.5 min (12 interv
   `engine.py` (seven methods), `factbase.py` (facts per repository), `registry.py` (Evidence ID Registry),
   `langs.py` (symbols, imports, tests), `manifests.py`, `buildlog.py`, `config.py` (every declared default; `heuristics` are generated from it),
   `errors.py` (stable codes), `gitio.py` (read-only git in a sanitized git dir: no repo config, hooks or attributes can run; timeouts and output caps), `ingest.py` (resume and JD parsing).
-- `scripts/`: `gate.sh`, `smoke.sh`, `repro-all.sh`, `test-in-docker.sh`, `wsl-native.sh`, `wsl-docker-shim.sh`. `docs/signals.md` lists every declared signal.
+- `scripts/`: `gate.sh`, `smoke.sh`, `repro-all.sh`, `test-in-docker.sh`, `wsl-native.sh`, `wsl-docker-shim.sh`. `docs/signals.md` lists every declared signal; `docs/interview.md` explains probes, planner, Judge and verdict rules.
 - `tests/`: pytest suite and the smoke fixture. `docs/`: [protocol](docs/protocol.md), [error codes](docs/errors.md).
 - `starter-kit/`: the organisers' harness and sample candidates (unmodified).
 

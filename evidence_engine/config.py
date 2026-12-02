@@ -66,9 +66,38 @@ DEFAULTS = {
     "ROADMAP_CAP": (40, "roadmap lines recorded per repository"),
     "INJECTION_CAP": (20, "injection hits recorded per repository"),
     "DECISION_CAP": (60, "design decision hits recorded per repository"),
+    "SUPPORT_MIN_PCT": (50, "an anchor is supported when at least this percent of its term groups are matched (and every required group)"),
+    "HIGH_PCT": (80, "support at or above this percent of groups is high confidence"),
+    "MEDIUM_PCT": (60, "support at or above this percent of groups is medium confidence"),
+    "ANCHOR_LLR_CAP": (1.5, "each anchor contributes at most this much log-odds"),
+    "REPEAT_DISCOUNT": (0.5, "an anchor hit by two or more probes is multiplied by this"),
+    "AREA_LLR_CLIP": (3.0, "the anchors of one area add at most this much log-odds"),
+    "PRIOR_CAP": (1.5, "the repository prior is clipped to this log-odds"),
+    "PRIOR_CLEAN_BONUS": (0.4, "prior bonus: identity resolved, authored >= 80% of lines, >= 5 commits and no strong signal"),
+    "PRIOR_STRONG_R": (-0.8, "prior penalty per strong R signal"),
+    "PRIOR_STRONG_C": (-0.5, "prior penalty per strong C contradiction"),
+    "ABSENT_LLR_FLOOR": (-0.5, "absent and off_topic answers never move the sum below this per anchor (a terse genuine author is not accused)"),
+    "FOLLOWUPS_PER_ANCHOR": (2, "follow-ups spent on one anchor at most"),
+    "FOLLOWUPS_PER_PROJECT": (1, "follow-ups spent on one project when two or more projects are probed"),
+    "MIN_ANSWERED_FOR_STOP": (3, "answered probes a project needs before a boundary can end an AI-only interview"),
+    "MIN_ANSWERED_FOR_VERDICT": (2, "a project with fewer answered probes is Inconclusive"),
+    "LOW_QUALITY_MIN_PROBES": (4, "fewer probes than this with lookup resistance >= LOOKUP_MIN marks the project LOW_PROBE_QUALITY"),
+    "LOOKUP_MIN": (0.3, "lookup resistance at or above this counts as a good probe"),
+    "HISTORY_PROBE_COMMITS": (2, "bug-fix style history probes per repository"),
+    "DIFF_BYTES_CAP": (200000, "bytes of one commit diff read for a history probe"),
     "LOW_QUALITY_A_MARGIN": (1.0, "weak-evidence repos (LOW_PROBE_QUALITY) raise the Author boundary to A + this, instead of a hard cap"),
-    "SKELETON_AI_ONLY_QUESTIONS": (5, "Gate 1 skeleton only: ai_only ends after this many questions"),
+    
 }
+# Provisional (relation, confidence bucket) -> LLR table. Gate 5's calibration script replaces it, per Judge arm, with
+# values computed from labelled interviews of the calibration set; until then these are declared defaults.
+LLR_TABLE = {
+    ("supports", "low"): 0.3, ("supports", "medium"): 0.6, ("supports", "high"): 0.9,
+    ("contradicts", "low"): -0.4, ("contradicts", "medium"): -0.8, ("contradicts", "high"): -1.2,
+    ("absent", "low"): -0.1, ("absent", "medium"): -0.3, ("absent", "high"): -0.5,
+    ("off_topic", "low"): -0.1, ("off_topic", "medium"): -0.3, ("off_topic", "high"): -0.5,
+}
+RELATIONS = ("supports", "contradicts", "absent", "off_topic")
+BUCKETS = ("low", "medium", "high")
 INJECTION_POLICY = "zero_weight"  # one-line policy edit once organisers answer Open Question 1
 # `zero_weight`: injected text is flagged and changes nothing (the PDF: it must not influence the result).
 # `negative`: a flag may only lower a level or verdict tier, never raise one (the meeting transcript).
@@ -79,6 +108,16 @@ def injection_policy():
     """The injection policy in force: the environment override when valid, else the declared default."""
     policy = os.environ.get("EVIDENCE_INJECTION_POLICY")
     return policy if policy in INJECTION_POLICIES else INJECTION_POLICY
+
+
+def watchdog_s():
+    """The per-call watchdog in seconds. EVIDENCE_WATCHDOG_S overrides it for tests; an override is recorded in `heuristics`
+    and marks the run non-reproducible."""
+    raw = os.environ.get("EVIDENCE_WATCHDOG_S")
+    try:
+        return float(raw) if raw else float(DEFAULTS["WATCHDOG_S"][0])
+    except ValueError:
+        return float(DEFAULTS["WATCHDOG_S"][0])
 
 
 def get(name):
@@ -94,6 +133,8 @@ def runtime_switches():
     policy = os.environ.get("EVIDENCE_INJECTION_POLICY")
     if policy:
         switches["EVIDENCE_INJECTION_POLICY"] = policy if policy in INJECTION_POLICIES else INJECTION_POLICY
+    if os.environ.get("EVIDENCE_WATCHDOG_S"):
+        switches["EVIDENCE_WATCHDOG_S"] = os.environ["EVIDENCE_WATCHDOG_S"] + " (override: the run is not reproducible)"
     if os.environ.get("EVIDENCE_TRACE"):
         switches["EVIDENCE_TRACE"] = os.environ["EVIDENCE_TRACE"]
     return switches
@@ -103,16 +144,18 @@ def heuristics():
     """The `heuristics` list of a report, generated from this table."""
     entries = [
         {"name": "sprt_boundary_A", "raw_value": round(BOUND_A, 3),
-         "threshold": "sum >= A decides Author", "verdict": "declared, not yet applied (Gate 1 skeleton)",
+         "threshold": "sum >= A decides Author", "verdict": "applied by the verdict engine",
          "source": "Wald 1945, alpha=%s" % ALPHA},
         {"name": "sprt_boundary_B", "raw_value": round(BOUND_B, 3),
          "threshold": "sum <= B - %s and the structural rule decides Not Author" % NOT_AUTHOR_EXTRA_MARGIN,
-         "verdict": "declared, not yet applied (Gate 1 skeleton)", "source": "Wald 1945, beta=%s" % BETA},
+         "verdict": "applied by the verdict engine", "source": "Wald 1945, beta=%s" % BETA},
         {"name": "injection_policy", "raw_value": injection_policy(), "threshold": "zero_weight or negative",
          "verdict": "text in README, comments, commits and answers is data", "source": "declared default"},
-        {"name": "sprt_sum", "raw_value": 0.0, "threshold": "none",
-         "verdict": "no evidence scored yet (Gate 1 skeleton)", "source": "declared default"},
     ]
+    for (relation, bucket), llr in sorted(LLR_TABLE.items()):
+        entries.append({"name": "llr[%s,%s]" % (relation, bucket), "raw_value": llr, "threshold": "none",
+                        "verdict": "log-likelihood ratio added for an anchor with this relation and confidence",
+                        "source": "provisional default table; Gate 5 replaces it with the calibration run"})
     for name in sorted(DEFAULTS):
         value, why = DEFAULTS[name]
         entries.append({"name": name, "raw_value": value, "threshold": "none",

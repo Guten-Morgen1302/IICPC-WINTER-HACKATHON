@@ -25,6 +25,7 @@ CODES = {
                        "none; the run is not reproducible"),
     "CALIBRATION_A_UNREACHABLE": ("the Author boundary cannot be reached under the caps",
                                   "revisit the caps or the LLR table"),
+    "JUDGE_UNAVAILABLE": ("the requested Judge is not built into this image; the lexical Judge is used", "none, recorded in notes"),
     "EVIDENCE_UNVERIFIED": ("a statement cited evidence that failed the registry self-check and was dropped",
                             "none, recorded"),
     "INTERNAL_ERROR": ("an unexpected exception was caught; a degraded valid reply was returned",

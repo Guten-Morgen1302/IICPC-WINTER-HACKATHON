@@ -8,11 +8,12 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 import traceback
 
 from . import config
-from .engine import METHODS, NO_LEVEL, Engine
+from .engine import METHODS, NO_LEVEL, TURN_METHODS, Engine
 from .errors import ProtocolError
 
 
@@ -62,7 +63,38 @@ def degraded_reply(engine, method, note):
     return {"ranking": []}
 
 
-def handle(engine, request):
+def _run_with_watchdog(engine, method, params, watchdog_s):
+    """Run one turn method in a worker thread. If it does not finish in `watchdog_s` seconds the caller gets a valid minimal
+    reply and the call is cancelled: when the abandoned worker later reaches its commit step it finds its token cancelled and
+    changes nothing. Returns (result, fired)."""
+    token = engine.new_token(watchdog_s)
+    box = {}
+
+    def work():
+        engine.local.token = token
+        try:
+            box["r"] = getattr(engine, method)(**params)
+        except BaseException as exc:      # re-raised in the caller so the usual envelope or degraded path applies
+            box["e"] = exc
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(watchdog_s)
+    if not thread.is_alive():
+        if "e" in box:
+            raise box["e"]
+        return box["r"], False
+    with engine.lock:
+        if token.done and token.result is not None:
+            return token.result, False
+        token.cancelled = True
+        result = engine.on_watchdog(method, params)
+    if result is None:
+        result = degraded_reply(engine, method, "WATCHDOG_FIRED")
+    return result, True
+
+
+def handle(engine, request, watchdog_s=None):
     """One request in, one reply dict out. Returns (reply, code)."""
     method = request.get("method") if isinstance(request, dict) else None
     params = request.get("params") if isinstance(request, dict) else None
@@ -72,7 +104,12 @@ def handle(engine, request):
         if not isinstance(params, dict):
             raise ProtocolError("PROTOCOL_BAD_PARAMS", "params must be an object")
         try:
-            result = getattr(engine, method)(**params)
+            if method in TURN_METHODS:
+                result, fired = _run_with_watchdog(engine, method, params, config.watchdog_s() if watchdog_s is None else watchdog_s)
+                if fired:
+                    return {"result": {} if result is None else result}, "WATCHDOG_FIRED"
+            else:
+                result = getattr(engine, method)(**params)
         except TypeError as exc:
             raise ProtocolError("PROTOCOL_BAD_PARAMS", "%s: %s" % (method, exc))
         return {"result": {} if result is None else result}, None
