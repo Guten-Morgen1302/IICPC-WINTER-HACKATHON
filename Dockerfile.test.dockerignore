@@ -1,0 +1,4 @@
+runs
+.git
+.gstack
+**/__pycache__

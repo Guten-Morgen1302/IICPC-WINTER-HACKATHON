@@ -1,5 +1,6 @@
 """The seven methods. Gate 1 skeleton: valid replies, real evidence, no judgment yet."""
-from . import config, gitio
+from . import buildlog, config, factbase, gitio
+from .registry import Registry
 from .errors import ProtocolError
 from .ingest import bullet_text, find_in_resume, first_words, has_text, read_text, requirement_lines
 
@@ -38,6 +39,9 @@ class Engine(object):
         self.question = ""
         self.asked_count = 0
         self.codes = []  # stable codes recorded during the run
+        self.registry = Registry()
+        self.facts = {}
+        self.extra_heuristics = []
 
     def _need_start(self, method):
         if not self.started:
@@ -49,20 +53,33 @@ class Engine(object):
             raise ProtocolError("PROTOCOL_BAD_PARAMS", "mode must be one of %s, got %r" % (config.MODES, mode))
         self.mode = mode
         self.turns, self.question, self.asked_count, self.codes = [], "", 0, []
+        self.registry = Registry()
+        self.facts = {}
+        self.extra_heuristics = []
         resume_lines = read_text(resume["text_path"]).split("\n")
         self.requirements = requirement_lines(read_text(job_description["path"]).split("\n"))
         builds = dict((result["repo"], result) for result in build_results)
         self.projects = []
         brief_projects = []
+        repo_paths = {}
         for repo in sorted(repos, key=lambda r: r["name"]):
             name, claims = find_in_resume(resume_lines, repo)
             while any(name == project["name"] for project in self.projects):
                 name = "%s (%s)" % (name, repo["name"])
+            build = builds.get(repo["name"])
+            repo_paths[repo["name"]] = repo["path"]
+            facts = None
             try:
-                paths = gitio.regular_files(repo["path"])
-                head = gitio.head_commit(repo["path"])
-                commits = gitio.commit_count(repo["path"])
-            except gitio.GitError:
+                build_log = run_text = None
+                if build is not None:
+                    build_log, _cut = buildlog.read_limited(build.get("build_log_path"))
+                    if build_log is None:
+                        self.codes.append("BUILD_RESULT_UNKNOWN")
+                    run_text, _cut = buildlog.read_limited(build.get("run_output_path"))
+                facts = factbase.build_repo_facts(repo["name"], repo["path"], self.registry, build, build_log, run_text)
+            except Exception:
+                facts = None
+            if facts is None:
                 self.codes.append("REPO_UNREADABLE")
                 self.projects.append({"name": name, "repo": repo["name"], "commits": 0, "evidence": []})
                 brief_projects.append({
@@ -72,46 +89,35 @@ class Engine(object):
                     "claims": [], "statements": [],
                 })
                 continue
-            commit_evidence = {"type": "commit", "repo": repo["name"], "commit": head}
-            evidence = [commit_evidence]
-            statements = [{
-                "text": "The branch main has %d commit(s). The latest one is %s." % (commits, head[:10]),
-                "evidence": [commit_evidence],
-            }]
-            readmes = [p for p in paths if "/" not in p and p.lower().startswith("readme")]
-            for path in readmes + paths:
-                count = gitio.line_count(repo["path"], path)
-                if count > 0:
-                    code_evidence = {"type": "code", "repo": repo["name"], "path": path,
-                                     "start_line": 1, "end_line": min(count, 3)}
-                    evidence.append(code_evidence)
-                    statements.append({
-                        "text": "The repository has %d file(s) on main. The cited lines are the start of %s."
-                        % (len(paths), path),
-                        "evidence": [code_evidence, commit_evidence],
-                    })
-                    break
-            build = builds.get(repo["name"])
-            if build is not None:
-                build_evidence = {"type": "build", "repo": repo["name"]}
-                try:
-                    log_lines = [l.strip() for l in read_text(build["build_log_path"]).split("\n")]
-                    log_lines = [l for l in log_lines if has_text(l)]
-                    if log_lines:
-                        build_evidence["quote"] = log_lines[0][:120]
-                except OSError:
-                    self.codes.append("BUILD_RESULT_UNKNOWN")
-                statements.append({
-                    "text": "The build command `%s` ended with exit code %d, so the build status is %s."
-                    % (build["build_command"], build["build_exit_code"], build["status"]),
-                    "evidence": [build_evidence],
-                })
+            self.facts[repo["name"]] = facts
+            bad = set(i for i, _why in self.registry.verify(repo_paths, only_repo=repo["name"]))
+            if bad:
+                self.codes.append("EVIDENCE_UNVERIFIED")
+            statements = []
+            for st in factbase.statements(facts, self.registry):
+                ids = [i for i in st["evidence"] if i not in bad]
+                evidence, _unknown = self.registry.resolve(ids)
+                if evidence:
+                    statements.append({"text": st["text"], "evidence": evidence})
+            for hit in facts["budget_hits"]:
+                self.codes.append(hit)
+                self.extra_heuristics.append({
+                    "name": hit, "raw_value": repo["name"], "threshold": "work cap in config.py",
+                    "verdict": "work stopped at the cap, so facts for this repository are partial",
+                    "source": "evidence_engine/config.py"})
+            head_ids = [facts.get("head_evidence")] + (facts["top_file"]["evidence"] if facts.get("top_file") else [])
+            evidence, _unknown = self.registry.resolve([i for i in head_ids if i and i not in bad])
+            commits = (facts["history"] or {}).get("total_commits", 0)
+            nfiles = len([f for f in facts["files"] if not f["vendored"]])
+            nlines = sum(e["lines"] for e in facts["languages"])
+            primary = facts["languages"][0]["lang"] if facts["languages"] else "unknown language"
             self.projects.append({"name": name, "repo": repo["name"], "commits": commits, "evidence": evidence})
             brief_projects.append({
                 "name": name, "repo": repo["name"],
-                "overview": "Repository %s with %d file(s) and %d commit(s) on main."
-                % (repo["name"], len(paths), commits),
-                "relevance": "Not judged yet (Gate 1 skeleton).",
+                "overview": "Repository %s: %d file(s), %d line(s), mostly %s; %d commit(s) on main."
+                % (repo["name"], nfiles, nlines, primary, commits)
+                if not facts["empty"] else "Repository %s is empty (no commits on main)." % repo["name"],
+                "relevance": "Not judged yet (Gate 2 fact base only).",
                 "build_status": build["status"] if build is not None else "unknown",
                 "claims": [{"claim": bullet_text(line), "status": "unverifiable",
                             "evidence": [{"type": "resume", "quote": line}]} for line in claims],
@@ -197,7 +203,7 @@ class Engine(object):
             "job_fit": [{"requirement": bullet_text(line), "level": None,
                          "evidence": [{"type": "job_description", "quote": line}]}
                         for line in self.requirements],
-            "heuristics": config.heuristics(),
+            "heuristics": config.heuristics() + list(getattr(self, "extra_heuristics", [])),
         }
 
     def rank(self, job_description, reports):

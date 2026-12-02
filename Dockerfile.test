@@ -1,0 +1,11 @@
+# Test image: the same pinned base and git as the submission, plus pytest, with the repository copied in.
+# Development only; never submitted. Build and run with scripts/test-in-docker.sh.
+FROM python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '*' \
+    && pip install --no-cache-dir pytest==9.1.1
+WORKDIR /src
+COPY . /src
+ENV PYTHONDONTWRITEBYTECODE=1
+CMD ["python", "-m", "pytest", "tests", "-q", "--no-header", "-p", "no:cacheprovider"]

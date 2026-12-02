@@ -1,7 +1,8 @@
 # Error codes
 
-Generated from `evidence_engine/errors.py`. Codes never change once released; prose may.
+Generated from `evidence_engine/errors.py` by `python eval/gen_errors_doc.py`. Codes never change once released; prose may.
 Error *replies* (the envelope below) are reserved for protocol misuse. Every other problem degrades into a valid reply plus a note and a code.
+`BUDGET_HIT:<NAME>` codes (for example `BUDGET_HIT:COMMIT_CAP`) are recorded as `heuristics` entries when a work cap in `config.py` stops work; the facts for that repository are then partial.
 
 ```json
 {"error": {"code": "PROTOCOL_BEFORE_START", "message": "...", "fix": "...", "recovery": "retry|fix_and_retry|do_first|ask_human", "side_effects": "none|partial|complete|unknown"}}
@@ -21,6 +22,11 @@ Error *replies* (the envelope below) are reserved for protocol misuse. Every oth
 
 - What: the Author boundary cannot be reached under the caps.
 - Fix: revisit the caps or the LLR table.
+
+## EVIDENCE_UNVERIFIED
+
+- What: a statement cited evidence that failed the registry self-check and was dropped.
+- Fix: none, recorded.
 
 ## INTERNAL_ERROR
 
