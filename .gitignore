@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+runs/
+out/
+.venv/
+.gstack/
+*.egg-info/
+# local-only inputs, not part of the submission
+meetingtranscript.txt
+AI Interviewer Problem Statement.pdf

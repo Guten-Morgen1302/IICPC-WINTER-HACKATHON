@@ -1,0 +1,42 @@
+# Evidence Engine: a deterministic AI interviewer (IICPC Winter Hackathon 2026, PS3)
+
+Status: **Gate 1 (skeleton green)**. All seven harness methods return schema-valid replies with real evidence;
+nothing is judged yet (every verdict is Inconclusive). Design and gates: [docs/designs/ps3-evidence-engine.md](docs/designs/ps3-evidence-engine.md).
+
+## Build and run (copy-paste)
+
+```bash
+docker build -t submission .
+# one interview with the kit harness (Linux, macOS or WSL):
+cd starter-kit
+python3 -m harness run --docker-image submission --candidate candidates/candidate_01 \
+  --mode copilot --script examples/scripts/demo_script.json --out ../runs/demo
+```
+
+On Windows use WSL; the Docker shim translates paths so no Docker Desktop setting changes:
+`scripts/wsl-docker-shim.sh --self-test` prints `PASS: docker.exe reachable, daemon up, -v translation works`.
+
+## One-command gate and smoke test
+
+```bash
+scripts/gate.sh 1      # preflight, build, smoke, 6 candidates x 2 modes, rank, repro; tags submission:gate1
+scripts/smoke.sh       # warm check on the built image, no rebuild: PASS smoke: 7 replies match expected.jsonl
+python -m pytest tests -q   # protocol, envelope, wrapper, coverage matrix, harness validation (15 tests)
+```
+
+`gate.sh` ends with `GATE 1 PASS: ...` or `GATE 1 FAIL at step '<step>': <reason>` plus a `fix:` line.
+Output of every run is under `runs/` (gitignored).
+
+Measured on the dev machine (Docker Desktop, WSL2, base image already cached): cold build without cache
+about 40 s, warm `smoke.sh` about 1.4 s, full `gate.sh` about 7.5 min (12 interviews, rank, repro).
+
+## Layout
+
+- `evidence_engine/`: `adapter.py` (stdin/stdout loop, exception wrapper, error envelope, stderr trace),
+  `engine.py` (seven methods), `config.py` (every declared default; `heuristics` are generated from it),
+  `errors.py` (stable codes), `gitio.py` (hook-free, capped, read-only git), `ingest.py` (resume and JD parsing).
+- `scripts/`: `gate.sh`, `smoke.sh`, `wsl-docker-shim.sh`.
+- `tests/`: pytest suite and the smoke fixture. `docs/`: [protocol](docs/protocol.md), [error codes](docs/errors.md).
+- `starter-kit/`: the organisers' harness and sample candidates (unmodified).
+
+No network at run time; models and packages are added at later gates and pinned exactly.

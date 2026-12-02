@@ -1,0 +1,7 @@
+{"method": "start", "params": {"resume": {"text_path": "/data/resume.txt"}, "repos": [], "job_description": {"path": "/data/job_description.md"}, "build_results": [], "mode": "copilot"}}
+{"method": "notes", "params": {}}
+{"method": "suggest", "params": {}}
+{"method": "asked", "params": {"question": "In a few sentences, what does your main project do?"}}
+{"method": "record", "params": {"candidate_answer": "It is a small chat tool that stores messages in a file."}}
+{"method": "notes", "params": {}}
+{"method": "report", "params": {}}
