@@ -2,19 +2,9 @@
 
 ## Research and docs
 
-### Reference note on public claims of 4-5 commercial AI interviewers
+### DONE 2026-12-02: reference note on public claims of commercial AI interviewers
 
-**What:** Read the public docs and marketing claims of 4-5 commercial AI interviewer products and write a short reference note for RESEARCH.md. Candidates from the Product Hunt search: Hyring, Talently.ai, Final Round AI, CodeSignal, HackerPulse.
-
-**Why:** RESEARCH.md is judged on how complete the research is. The note must record only what the vendors publicly claim, not how the products work internally.
-
-**Context:** The user asked for this after /autoplan finishes (2026-12-02). Product names and taglines are already in the design doc's Verified facts section; nothing else has been read. Use only public pages, and record each claim with its URL and date.
-
-**Effort:** S
-**Priority:** P2
-**Depends on:** /autoplan finished and the user's go-ahead
-
-## Scope deferrals
+Written to docs/research/commercial-ai-interviewers.md (HackerRank Chakra help articles, CodeSignal, CoderPad, HireVue read; Mercor blocked by bot protection and micro1 no longer shows an interviewer product, both left as open items for a manual read).
 
 ### Bonus pipeline: JD to candidate search
 
