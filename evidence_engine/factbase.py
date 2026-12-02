@@ -9,7 +9,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import buildlog, config, gitio, langs, manifests
+from . import buildlog, config, gitio, langs, manifests, stdlib_names, techs
 
 
 class Budget(object):
@@ -43,7 +43,8 @@ def _span(registry, repo, path, lines, start, end):
 def _empty(repo, head, note):
     return {"repo": repo, "head": head, "empty": True, "notes": [note], "budget_hits": [], "files": [],
             "languages": [], "symbols": [], "imports": [], "manifests": [], "tests": {"files": [], "total": 0},
-            "top_file": None, "build": None, "history": None, "blame": None, "skipped": {}}
+            "top_file": None, "decisions": [], "roadmap": [], "injection": [], "lang_evidence": {},
+            "third_party": {"decidable": [], "imports": []}, "marker_files": {}, "build": None, "history": None, "blame": None, "skipped": {}}
 
 
 def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=None, run_output=None):
@@ -138,6 +139,7 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
 
     # ---- symbols, imports, tests, manifests ---------------------------------------------
     symbols, imports, manifest_facts = [], [], []
+    marker_files = {}
     test_files = []
     parsed = 0
     for f in files:
@@ -152,7 +154,13 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
                 for dep in parsed_manifest["deps"]:
                     evidence = _span(registry, repo, path, lines, dep["line"], dep["line"])
                     deps.append(dict(dep, evidence=[evidence] if evidence else []))
-                manifest_facts.append({"file": path, "ecosystem": parsed_manifest["ecosystem"], "deps": deps})
+                head_ev = _span(registry, repo, path, lines, 1, min(3, len(lines)))
+                manifest_facts.append({"file": path, "ecosystem": parsed_manifest["ecosystem"], "deps": deps,
+                                       "evidence": [head_ev] if head_ev else []})
+        if lang == "docker" or path.lower().rsplit("/", 1)[-1].startswith("docker-compose"):
+            ev = _span(registry, repo, path, lines, 1, min(3, len(lines)))
+            if ev:
+                marker_files[path.lower().rsplit("/", 1)[-1]] = ev
         if lang not in langs.CODE:
             continue
         if parsed >= config.get("PARSE_FILE_CAP"):
@@ -205,6 +213,18 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
         top_file = {"path": top["path"], "lines": top["lines"], "lang": top["lang"],
                     "evidence": [head_span] if head_span else []}
 
+    # ---- design decisions, roadmap markers, injection text, third-party imports ------------------------------
+    decisions = _decisions(repo, files, file_lines, registry, budget)
+    roadmap = _roadmap(repo, files, file_lines, registry, budget)
+    injection = _injection(repo, files, file_lines, registry, budget, repo_path)
+    lang_evidence = {}
+    for f in sorted((f for f in files if f["lang"] in langs.CODE and f["lines"] and not f["vendored"]),
+                    key=lambda f: (-f["lines"], f["path"])):
+        if f["lang"] not in lang_evidence:
+            ev = _span(registry, repo, f["path"], file_lines[f["path"]], 1, min(5, f["lines"]))
+            lang_evidence[f["lang"]] = ev
+    third_party = _third_party(repo, files, file_lines, imports, registry)
+
     # ---- build facts ----------------------------------------------------------------------
     build = None
     if build_result is not None or build_log is not None or run_output is not None:
@@ -224,6 +244,7 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
 
     # ---- history ----------------------------------------------------------------------------
     history = _history(repo, repo_path, registry, budget)
+    injection = injection + commit_injection(repo, (history or {}).get("commits", []), registry)
 
     # ---- blame ---------------------------------------------------------------------------------
     blame = _blame(repo, repo_path, files, file_lines, registry, budget)
@@ -234,7 +255,8 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
         "files": [{k: v for k, v in f.items() if k != "sha"} for f in files],
         "languages": languages, "symbols": symbols, "imports": imports, "manifests": manifest_facts,
         "tests": {"files": test_files, "total": sum(t["count"] for t in test_files)},
-        "top_file": top_file, "build": build, "history": history, "blame": blame, "skipped": skipped,
+        "top_file": top_file, "decisions": decisions, "roadmap": roadmap, "injection": injection,
+        "lang_evidence": lang_evidence, "third_party": third_party, "marker_files": marker_files, "build": build, "history": history, "blame": blame, "skipped": skipped,
         "budget_hits": budget.codes(),
     }
 
@@ -405,3 +427,171 @@ def statements(facts, registry):
         add("Surviving lines on main by author: %s (%d lines in %d files blamed)." % (
             ", ".join(parts), bl["lines_blamed"], bl["files_blamed"]), [i for a in bl["authors"][:3] for i in a["evidence"]])
     return out
+
+
+# ---- Gate 3 fact extractors ---------------------------------------------------------------------------------------
+
+def _is_test_path(path, lang):
+    return langs.is_test_path(lang, path) or "/test" in "/" + path.lower() or "/tests/" in "/" + path.lower()
+
+
+def _decisions(repo, files, file_lines, registry, budget):
+    """Design decisions seen in code: {name, file, line, in_test, evidence}. At most 3 per (decision, file), sorted."""
+    out = []
+    cap = config.get("DECISION_CAP")
+    for f in files:
+        lines = file_lines.get(f["path"])
+        if lines is None or f["vendored"] or f["lang"] not in langs.CODE + ("sql", "markdown"):
+            continue
+        if f["lang"] == "markdown":
+            continue
+        texts = langs.decode_lines(lines)
+        per_name = {}
+        for number, text in enumerate(texts, 1):
+            line = text[:config.get("LINE_LENGTH_CAP")]
+            if line.lstrip().startswith(("#", "//", "*", "/*", "--")) and f["lang"] not in ("sql",):
+                continue                                 # a comment is not a design decision
+            for name in sorted(techs.DECISIONS):
+                if per_name.get(name, 0) >= 3:
+                    continue
+                if techs.DECISIONS[name][1].search(line):
+                    per_name[name] = per_name.get(name, 0) + 1
+                    ev = _span(registry, repo, f["path"], lines, number, number)
+                    if ev:
+                        out.append({"name": name, "file": f["path"], "line": number,
+                                    "in_test": _is_test_path(f["path"], f["lang"]), "evidence": [ev]})
+    # sql files and sql text inside code
+    out.sort(key=lambda d: (d["name"], d["in_test"], d["file"], d["line"]))
+    if len(out) > cap:
+        budget.hit("DECISION_CAP")
+        # keep a spread: at most cap/len(names) per decision name
+        kept, count = [], {}
+        for d in out:
+            if count.get(d["name"], 0) < max(3, cap // 12):
+                kept.append(d)
+                count[d["name"]] = count.get(d["name"], 0) + 1
+        out = kept[:cap]
+    return out
+
+
+def _roadmap(repo, files, file_lines, registry, budget):
+    """Roadmap or not-done items in documentation: {file, line, text, tokens, evidence}. Only lowers claims."""
+    out = []
+    cap = config.get("ROADMAP_CAP")
+    for f in files:
+        lines = file_lines.get(f["path"])
+        if lines is None or f["vendored"] or f["lang"] not in ("markdown", "text"):
+            continue
+        texts = langs.decode_lines(lines)
+        in_roadmap_level = None
+        for number, text in enumerate(texts, 1):
+            line = text[:config.get("LINE_LENGTH_CAP")]
+            h = techs.re.match(r"^\s*(#{1,6})\s+(.*)$", line)
+            if h:
+                level = len(h.group(1))
+                if in_roadmap_level is not None and level <= in_roadmap_level:
+                    in_roadmap_level = None
+                if techs.ROADMAP_HEADING.search(h.group(2)):
+                    in_roadmap_level = level
+                continue
+            stripped = line.strip()
+            if not stripped:
+                continue
+            done = techs.re.match(r"^\s*[-*]\s*\[[xX]\]", line)
+            marker = None
+            if techs.re.match(r"^\s*[-*]\s*\[\s\]", line):
+                marker = "unchecked_item"
+            elif not done and techs.ROADMAP_MARKERS.search(line):
+                marker = "marker_word"
+            elif in_roadmap_level is not None and not done and techs.re.match(r"^\s*(?:[-*\u2022]|\d+[.)])\s+\S", line):
+                marker = "roadmap_section_item"
+            if marker is None:
+                continue
+            ev = _span(registry, repo, f["path"], lines, number, number)
+            if ev:
+                out.append({"file": f["path"], "line": number, "text": stripped[:200], "marker": marker, "evidence": [ev]})
+    out.sort(key=lambda r: (r["file"], r["line"]))
+    if len(out) > cap:
+        budget.hit("ROADMAP_CAP")
+        out = out[:cap]
+    return out
+
+
+def _comment_line(lang, stripped):
+    if lang in ("python", "shell", "ruby", "yaml", "toml"):
+        return stripped.startswith("#")
+    if lang == "sql":
+        return stripped.startswith("--")
+    return stripped.startswith(("//", "/*", "*", "#"))
+
+
+def _injection(repo, files, file_lines, registry, budget, repo_path):
+    """Prompt-injection text in documentation, code comments and commit messages. Flagged only: zero weight by default.
+
+    Each hit: {where, pattern, text, evidence}. The text of the line is kept (at most 200 chars) so a reviewer sees it.
+    """
+    out = []
+    cap = config.get("INJECTION_CAP")
+    for f in files:
+        lines = file_lines.get(f["path"])
+        if lines is None or f["vendored"]:
+            continue
+        where = "documentation" if f["lang"] in ("markdown", "text") else ("comment" if f["lang"] in langs.CODE + ("sql", "yaml", "toml") else None)
+        if where is None:
+            continue
+        for number, text in enumerate(langs.decode_lines(lines), 1):
+            line = text[:config.get("LINE_LENGTH_CAP")]
+            if where == "comment" and not _comment_line(f["lang"], line.strip()):
+                continue
+            for name in techs.injection_hits(line):
+                ev = _span(registry, repo, f["path"], lines, number, number)
+                if ev:
+                    out.append({"where": where, "pattern": name, "file": f["path"], "line": number,
+                                "text": line.strip()[:200], "evidence": [ev]})
+    out.sort(key=lambda h: (h["where"], h["file"], h["line"], h["pattern"]))
+    if len(out) > cap:
+        budget.hit("INJECTION_CAP")
+        out = out[:cap]
+    return out
+
+
+def commit_injection(repo, commits, registry):
+    """Injection hits in commit subjects: {where: 'commit message', pattern, text, evidence}."""
+    out = []
+    for c in commits:
+        for name in techs.injection_hits(c["subject"]):
+            ev = registry.commit(repo, c["hash"])
+            if ev:
+                out.append({"where": "commit message", "pattern": name, "file": None, "line": None,
+                            "text": c["subject"][:200], "evidence": [ev]})
+    return out[:config.get("INJECTION_CAP")]
+
+
+def _third_party(repo, files, file_lines, imports, registry):
+    """Imports that are neither standard library nor part of the repository, for languages where that can be decided
+    (python, javascript, typescript, java, go). Used to check claims such as 'standard library only'."""
+    local = set()
+    for f in files:
+        parts = f["path"].lower().split("/")
+        local.update(p.rsplit(".", 1)[0] for p in parts)
+    decidable = sorted({f["lang"] for f in files if f["lang"] in ("python", "javascript", "typescript", "java", "go") and not f["vendored"] and f["lines"]})
+    out = []
+    for imp in imports:
+        lang, target = imp["lang"], imp["target"]
+        t = target.strip()
+        if not t or lang not in decidable:
+            continue
+        third = False
+        if lang == "python":
+            top = t.lstrip(".").split(".")[0].lower()
+            third = not t.startswith(".") and top not in stdlib_names.PYTHON and top not in local and top != "__future__"
+        elif lang in ("javascript", "typescript"):
+            third = not t.startswith((".", "/")) and not t.startswith("node:") and t.split("/")[0] not in stdlib_names.NODE
+        elif lang == "java":
+            third = not t.startswith(("java.", "javax.", "jdk.", "sun.", "com.sun.", "org.w3c.", "org.xml.", "org.ietf.")) and t.split(".")[0].lower() not in local
+        elif lang == "go":
+            third = "." in t.split("/")[0]
+        if third:
+            out.append({"file": imp["file"], "lang": lang, "target": target, "line": imp["line"], "evidence": imp["evidence"]})
+    out.sort(key=lambda i: (i["file"], i["line"], i["target"]))
+    return {"decidable": decidable, "imports": out[:40]}

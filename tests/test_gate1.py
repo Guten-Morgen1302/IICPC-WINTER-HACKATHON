@@ -47,7 +47,7 @@ def test_coverage_matrix_is_12_plus_n_and_harness_valid(tmp_path, n):
     assert code is None
     for _ in range(3):  # invariant holds before turn 1 and after every record
         notes = call(engine, "notes")[0]["result"]
-        total = len(notes["verified"]) + len(notes["contradicted"]) + len(notes["unclear"])
+        total = sum(1 for group in ("verified", "contradicted", "unclear") for n in notes[group] if n["text"].startswith("[coverage]"))
         assert total == 12 + n
         validate, chk, problems = checker()
         validate._validate_notes(chk, notes, set())
