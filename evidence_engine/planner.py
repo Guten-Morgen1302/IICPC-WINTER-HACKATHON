@@ -62,7 +62,8 @@ def _gain(iv, probe, covered, repo):
     uncertainty = max(0.2, 1.0 - len(iv.state_for(repo)["anchors"]) / float(total + 4))
     if not probe["cells"]:
         return round(2.5 * probe["bonus"] * uncertainty, 6)
-    level_weight = sum(WEIGHT.get(probe["level"], 2) if not c.startswith("job:") else 2 for c in fresh)
+    per_cell = lambda c: WEIGHT.get(probe["level"], 2) if not c.startswith("job:") else 2
+    level_weight = sum(per_cell(c) for c in fresh) + sum(per_cell(c) for c in probe["cells"] if c in covered) * config.get("COVERED_CELL_WEIGHT_PCT") / 100.0
     return round(level_weight * max(probe["lookup_resistance"], 0.15) * uncertainty * probe["bonus"], 6)
 
 
@@ -258,8 +259,8 @@ def adhoc_probe(iv, question, number):
             lines = probegen._read_lines(path, s["file"]) if path else None
             if lines:
                 body = "\n".join(l.decode("utf-8", "replace") for l in lines[s["start"] - 1:min(s["end"], s["start"] + 79)])
-                for tok, n in probegen._identifiers(body, exclude=set(textnorm.tokens(s["name"])) | qtok).items():
-                    ids[tok] = ids.get(tok, 0) + n
+                for tok in probegen._ids(body, set(textnorm.tokens(s["name"])) | qtok, 8, docs):
+                    ids[tok] = ids.get(tok, 0) + 1
             evidence.extend(s["evidence"])
         top = probegen._top(ids, 5, docs)
         if len(top) >= 3:

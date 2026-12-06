@@ -14,7 +14,7 @@ _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 STOP = frozenset("""a an and are as at be by for from has have i in is it its me my of on or our so that the their them this to
 we was were with you your not no do does did am been being but if then than there these those which who what when where how
 also very just can could would should will may might shall into onto over under again more most some any all each every
-about up out one two three""".split())
+about up out one two three they he she his her him only once such while until""".split())
 _SUFFIXES = ("ing", "ed", "es", "s")
 
 
@@ -38,6 +38,39 @@ def tokens(text, keep_stop=False):
                 if not keep_stop and low in STOP:
                     continue
                 out.append(stem(low))
+    return out
+
+
+def match_tokens(text, max_join=3):
+    """Tokens for matching an answer against anchor terms: the normalised tokens in order, and after each one the joined forms
+    that start there, so an anchor term built from a file or class name (`orderservice`, `menurepository`) matches however the
+    answer writes it: `OrderService`, `order_service` or "order service". Joined forms are made from the raw lower-case pieces
+    of up to `max_join` adjacent words, then stemmed like every other token, so `Campus Eats` gives `campuseat` and a term
+    `campuseats` stems to the same thing. The order of first appearance is kept (a joined form sits right after its first
+    word), so in-order checks still work."""
+    pieces = []
+    for raw in _WORD.findall(text or ""):
+        parts = [p.lower() for part in _CAMEL.split(raw) for p in part.split("_") if p]
+        if not parts:
+            continue
+        pieces.append((parts, raw.lower()))
+    flat = []        # (raw lower piece, keep) for every piece in order
+    for parts, whole in pieces:
+        for p in parts:
+            flat.append(p)
+    out = []
+    index = 0
+    for parts, whole in pieces:
+        for k, p in enumerate(parts):
+            if p not in STOP:
+                out.append(stem(p))
+            for n in range(2, max_join + 1):
+                window = flat[index:index + n]
+                if len(window) == n and not any(w in STOP for w in window):
+                    out.append(stem("".join(window)))
+            index += 1
+        if len(parts) > 1:
+            out.append(stem(whole.replace("_", "")))
     return out
 
 

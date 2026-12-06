@@ -25,6 +25,8 @@ NOT_AUTHOR_EXTRA_MARGIN = 0.5
 
 # ---- declared defaults: (value, rationale) -----------------------------------
 DEFAULTS = {
+    "DEEP_PROBES": (1, "1 adds probes from deeper internals (a test's assertions, an error path, a named constant); 0 is the Gate 4 probe set"),
+    "COVERED_CELL_WEIGHT_PCT": (25, "a probe that only repeats cells already covered keeps this percent of its information gain, so a project with few good probes can still gather evidence"),
     "QUESTION_LIMIT": (10, "PS3 rule: at most 10 questions per interview"),
     "WATCHDOG_S": (15, "hard safety limit under the harness 20 s per-call limit"),
     "JUDGE_TIMEOUT_S": (12, "Judge call limit, then fall back to the lexical Judge"),
@@ -96,8 +98,28 @@ LLR_TABLE = {
     ("absent", "low"): -0.1, ("absent", "medium"): -0.3, ("absent", "high"): -0.5,
     ("off_topic", "low"): -0.1, ("off_topic", "medium"): -0.3, ("off_topic", "high"): -0.5,
 }
+LLR_SOURCE = "provisional default table; Gate 5 replaces it with the calibration run"
+CALIBRATION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calibration", "lexical.json")
+
+
+def load_llr(path):
+    """Replace LLR_TABLE in place with a calibration run's table (a JSON file written by eval/calibrate.py) and return
+    its input hash. The file is versioned and records the labelled-interview counts it was computed from."""
+    import json
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    LLR_TABLE.clear()
+    for key, value in data["table"].items():
+        relation, bucket = key.split("|")
+        LLR_TABLE[(relation, bucket)] = float(value)
+    global LLR_SOURCE
+    LLR_SOURCE = "calibration run %s (judge %s)" % (data["input_hash"], data["judge"])
+    return data["input_hash"]
+
+
 RELATIONS = ("supports", "contradicts", "absent", "off_topic")
 BUCKETS = ("low", "medium", "high")
+LLR_DEFAULTS = dict(LLR_TABLE)   # the declared defaults; a calibration run keeps them for relations it has no data for
 INJECTION_POLICY = "zero_weight"  # one-line policy edit once organisers answer Open Question 1
 # `zero_weight`: injected text is flagged and changes nothing (the PDF: it must not influence the result).
 # `negative`: a flag may only lower a level or verdict tier, never raise one (the meeting transcript).
@@ -155,7 +177,7 @@ def heuristics():
     for (relation, bucket), llr in sorted(LLR_TABLE.items()):
         entries.append({"name": "llr[%s,%s]" % (relation, bucket), "raw_value": llr, "threshold": "none",
                         "verdict": "log-likelihood ratio added for an anchor with this relation and confidence",
-                        "source": "provisional default table; Gate 5 replaces it with the calibration run"})
+                        "source": LLR_SOURCE})
     for name in sorted(DEFAULTS):
         value, why = DEFAULTS[name]
         entries.append({"name": name, "raw_value": value, "threshold": "none",
@@ -164,3 +186,7 @@ def heuristics():
         entries.append({"name": "switch_" + name, "raw_value": value, "threshold": "none",
                         "verdict": "set by environment", "source": "runtime switch"})
     return entries
+
+
+if os.path.exists(CALIBRATION_FILE):
+    load_llr(CALIBRATION_FILE)

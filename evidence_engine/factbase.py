@@ -610,5 +610,5 @@ def _doc_tokens(files, file_lines):
         if lines is None or f["vendored"] or f["lang"] not in ("markdown", "text"):
             continue
         for text in langs.decode_lines(lines):
-            seen.update(textnorm.tokens(text[:config.get("LINE_LENGTH_CAP")]))
+            seen.update(textnorm.match_tokens(text[:config.get("LINE_LENGTH_CAP")]))
     return sorted(seen)[:6000]

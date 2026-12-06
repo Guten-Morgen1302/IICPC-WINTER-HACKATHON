@@ -447,7 +447,7 @@ class Interview(object):
                 {"name": "sprt_sum[%s]" % repo, "raw_value": round(st["sum"], 4), "threshold": "Author >= %.3f, Not Author <= %.3f" % (v["a"], v["b"]),
                  "verdict": v["verdict"], "source": "Wald 1945 SPRT over answered probes; provisional LLR table (Gate 5 recalibrates)"},
                 {"name": "prior[%s]" % repo, "raw_value": round(st["prior"], 4), "threshold": "clipped to +/- %s" % config.get("PRIOR_CAP"),
-                 "verdict": "repository prior from the Gate 3 signals", "source": "declared defaults PRIOR_*, uncalibrated until Gate 5"},
+                 "verdict": "repository prior from the Gate 3 signals", "source": "declared defaults PRIOR_*; not part of the LLR calibration"},
                 {"name": "answered_probes[%s]" % repo, "raw_value": st["answered"], "threshold": "stop needs >= %d, verdict needs >= %d" % (config.get("MIN_ANSWERED_FOR_STOP"), config.get("MIN_ANSWERED_FOR_VERDICT")),
                  "verdict": "scored probes answered for this project", "source": "interview log"},
                 {"name": "probe_quality[%s]" % repo, "raw_value": g["quality"]["good_probes"], "threshold": "LOW_PROBE_QUALITY when fewer than %d probes have lookup resistance >= %s" % (config.get("LOW_QUALITY_MIN_PROBES"), config.get("LOOKUP_MIN")),

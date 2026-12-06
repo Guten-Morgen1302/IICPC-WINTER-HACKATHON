@@ -227,12 +227,97 @@ def import_graph(facts):
 
 # ---- reading code for mechanism and history probes ---------------------------------------------------------------------------
 
+BOILERPLATE = frozenset("""assert asserts assertion assertequal assertfalse asserttrue equal equals true false raises expect expected actual setup teardown
+folder directory temp tempfile tmpdir tmp mock stub fixture unittest testcase test tests main args argv self cls splitlines
+open close read write reads writes print println string strip join format append add get set put new init
+java javax util collection collections size sort sorted check system exit class never nothing random choice greater length part
+number count rest store message value values first floor math conn resp response request result results list lists""".split())
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_PROSE_PUNCT = re.compile(r"[()\[\]{}=<>;:]")
+
+
+def _code_lines(text):
+    """The lines of a diff or code excerpt that are code: docstrings, comments and prose lines are dropped, so words in them
+    (`they`, `appear`) never become anchor terms."""
+    out, in_doc = [], False
+    for line in text.split("\n"):
+        stripped = line.strip()
+        quotes = stripped.count('"' * 3) + stripped.count("'" * 3)
+        if in_doc or quotes:
+            if quotes % 2 == 1:
+                in_doc = not in_doc
+            continue
+        if not stripped or stripped.startswith(("#", "//", "*", "/*", "--")):
+            continue
+        if len(stripped.split()) >= 5 and not _PROSE_PUNCT.search(stripped):
+            continue
+        out.append(line)
+    return out
+
+
 def _identifiers(text, exclude=()):
+    """Counts of identifier-like names in code: names with an underscore or inner capital, or ones used as a call, attribute or
+    assignment target. Bare English words and boilerplate (assert, folder, open, ...) are not counted."""
+    counts = {}
+    code = "\n".join(_code_lines(text))
+    for m in _IDENT.finditer(code):
+        word = m.group(0)
+        before = code[m.start() - 1:m.start()]
+        after = code[m.end():m.end() + 1]
+        identifier_like = "_" in word.strip("_") or re.search(r"[a-z][A-Z]", word) or after in ("(", "=", ".") or before == "."
+        if not identifier_like or len(word) < 3:
+            continue
+        for tok in textnorm.tokens(word):
+            if len(tok) >= 4 and not tok.isdigit() and tok not in KEYWORDS and tok not in BOILERPLATE and tok not in exclude:
+                counts[tok] = counts.get(tok, 0) + 1
+    return counts
+
+
+def _code_lines_text(text):
+    return "\n".join(_code_lines(text))
+
+
+def _identifiers_loose(text, exclude=()):
+    """Every word of 4+ letters, no code or prose filtering. Used only to decide WHAT to ask about (which commit, which test),
+    so the choice of subject does not depend on how good the anchor words turn out to be."""
     counts = {}
     for tok in textnorm.tokens(text):
         if len(tok) >= 4 and not tok.isdigit() and tok not in KEYWORDS and tok not in exclude:
             counts[tok] = counts.get(tok, 0) + 1
     return counts
+
+
+def _ids(text, exclude, n, avoid):
+    """Anchor words: identifier-like names from code lines first (not in the README when possible); with fewer than three,
+    filled up with other code words."""
+    exclude = set(exclude)
+    ids = _top(_identifiers(text, exclude), n, avoid)
+    if len(ids) < min(n, 3):
+        for tok in _top(_identifiers_loose(_code_lines_text(text), exclude), n, avoid):
+            if tok not in ids and tok not in BOILERPLATE:
+                ids.append(tok)
+            if len(ids) >= n:
+                break
+    return ids[:n]
+
+
+def _by_first_use(repo_path, entry_file, stems):
+    """Components ordered by where the entry file first USES them (below its import block), not by import order: imports are
+    sorted alphabetically in Java, Go and many Python projects, so their order says nothing about what runs first. Components
+    that are never used by name outside the imports keep their import order at the end."""
+    lines = _read_lines(repo_path, entry_file) if repo_path else None
+    if not lines:
+        return list(stems)
+    text = [l.decode("utf-8", "replace") for l in lines]
+    body = [(i, t) for i, t in enumerate(text) if not re.match(r"\s*(import|from|#include|using|package)\b", t)]
+    first = {}
+    for st in stems:
+        pattern = re.compile(r"(?<![A-Za-z0-9_])%s(?![a-z0-9_])" % re.escape(st), re.I)
+        for i, t in body:
+            if pattern.search(t):
+                first[st] = i
+                break
+    return sorted(stems, key=lambda st: (first.get(st, 10 ** 9), stems.index(st)))
 
 
 def _top(counts, n, avoid=frozenset()):
@@ -319,10 +404,14 @@ def _related_stems(facts, hit_tokens):
     wanted = set(hit_tokens)
     stems = []
     for f in sorted(_code_files(facts), key=lambda f: (-f["lines"], f["path"])):
+        if _is_test(f["path"]):
+            continue                      # a requirement is shown by production code, not by the test that checks it
         toks = set(textnorm.tokens(posixpath.basename(f["path"])))
         if toks & wanted and _stem_of(f["path"]) not in stems:
             stems.append(_stem_of(f["path"]))
     for s in facts["symbols"]:
+        if _is_test(s["file"]) or s["name"].lower().startswith("test"):
+            continue
         toks = set(textnorm.tokens(s["name"]))
         if toks & wanted and s["name"].lower() not in stems:
             stems.append(s["name"].lower())
@@ -344,7 +433,10 @@ def generate(prep, registry, banned_words=()):
         repo_path = prep["repo_paths"].get(repo)
         probes = _for_project(entry, facts, repo, repo_path, prep, registry)
         kept = []
+        fragile = ("bugfix", "mechanism", "test_assert", "error_path", "constant", "first_commits")
         for p in probes:
+            if p["kind"] in fragile and len(p["anchor"]["groups"]) < 3:
+                continue                       # an anchor of fewer than 3 words cannot separate knowing from guessing
             if question_ok(p["question"], banned_words):
                 kept.append(p)
         kept.sort(key=lambda p: p["id"])
@@ -398,7 +490,7 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
             if st not in order and st not in ("__init__", "init"):
                 order.append(st)
                 ev.extend(e_ids)
-        order = order[:6]
+        order = _by_first_use(repo_path, entry_file, order)[:6]
         if len(order) >= 3:
             a = anchors.make("", "component_order", [anchors.group("component", [t], specific=True) for t in order], min_cover_pct=60, order=True, topic="flow")
             probes.append(_probe(repo, name, "understanding", 2, "how", "flow",
@@ -432,7 +524,7 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
             lines = _read_lines(repo_path, path)
             if lines:
                 body = "\n".join(gitio.split_lines(b"\n".join(lines[sym["start"]:sym["end"]]))[0:0] or [l.decode("utf-8", "replace") for l in lines[sym["start"]:min(sym["end"], sym["start"] + 80)]])
-                ids = _top(_identifiers(body, exclude=set(textnorm.tokens(sym["name"]))), 5, set(facts["doc_tokens"]))
+                ids = _ids(body, set(textnorm.tokens(sym["name"])), 5, set(facts["doc_tokens"]))
                 if len(ids) >= 3:
                     a = anchors.make("", "mechanism", [anchors.group("identifier", [t], specific=True) for t in ids], min_cover_pct=40, topic="mechanism:" + sym["name"])
                     probes.append(_probe(repo, name, "design_reasoning", 2, "mechanism", "mechanism:" + sym["name"],
@@ -498,14 +590,22 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
             path, added, removed = diff[0]
             if path not in {f["path"] for f in facts["files"]}:
                 continue
-            add_c = _identifiers("\n".join(l for l in added if not _is_comment(l)))
-            rem_c = _identifiers("\n".join(l for l in removed if not _is_comment(l)))
-            distinct = {t: n for t, n in list(add_c.items()) + list(rem_c.items()) if (t in add_c) != (t in rem_c)}
+            added_text = "\n".join(l for l in added if not _is_comment(l))
+            removed_text = "\n".join(l for l in removed if not _is_comment(l))
             docset = set(facts["doc_tokens"])
+            add_l, rem_l = _identifiers_loose(added_text), _identifiers_loose(removed_text)
+            distinct_l = {t: n for t, n in list(add_l.items()) + list(rem_l.items()) if (t in add_l) != (t in rem_l)}
+            if len(_top(distinct_l, 4, docset) or _top(add_l, 3, docset)) < 2:
+                continue                       # which commit is asked about does not depend on how good its anchor words are
+            add_c, rem_c = _identifiers(added_text), _identifiers(removed_text)
+            distinct = {t: n for t, n in list(add_c.items()) + list(rem_c.items()) if (t in add_c) != (t in rem_c)}
             ids = _top(distinct, 4, docset) or _top(add_c, 3, docset)
-            if len(ids) < 2:
-                continue
-            groups = [anchors.group("changed", [t], specific=True) for t in ids]
+            for tok in _top(distinct_l, 4, docset):
+                if len(ids) >= 3:
+                    break
+                if tok not in ids and tok not in BOILERPLATE and tok in _identifiers_loose(_code_lines_text(added_text + "\n" + removed_text)):
+                    ids.append(tok)
+            groups =[anchors.group("changed", [t], specific=True) for t in ids]
             a = anchors.make("", "bugfix", groups, min_cover_pct=50, topic="history")
             ev = [registry.commit(repo, c["hash"])]
             sym = next((s for s in facts["symbols"] if s["file"] == path and s["evidence"]), None)
@@ -516,6 +616,10 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
                                  "Level 3 of ownership: a history-only fact (a small change that both adds and removes code); the answer should name what was wrong and what changed.",
                                  a, ev, [cell("ownership", 3)], facts, 1, key=c["hash"][:10]))
             made += 1
+
+    # --- deeper internals: a test's assertions, an error path, a named constant ------------------------------------------------------------------------
+    if config.get("DEEP_PROBES") and repo_path:
+        probes.extend(_deep_probes(repo, name, facts, repo_path, prod, registry, head_ev))
 
     # --- build failure --------------------------------------------------------------------------------------------------------------------------------
     b = facts.get("build") or {}
@@ -557,12 +661,12 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
     reqs = prep["requirements"]
     matched = sorted(entry.get("matched", []), key=lambda t: (-t[0]["weight"], -len(t[1]), t[0]["line"]))
     for req, hits in matched[:2]:
-        stems_ = _related_stems(facts, hits) or []
+        stems_ = list(dict.fromkeys(_related_stems(facts, hits) or []))
         groups = [anchors.group("part", [s], specific=True) for s in stems_[:5]]
         if len(groups) < 2:
-            groups.append(anchors.group("topic", list(hits)[:6]))
-        if not groups:
-            continue
+            groups.append(anchors.group("topic", list(dict.fromkeys(hits))[:6]))
+        if len(groups) < 2:
+            continue                           # one word cannot show that a part of the project fits the requirement
         idx = next((i for i, x in enumerate(reqs) if x["line"] == req["line"]), None)
         if idx is None:
             continue
@@ -578,3 +682,108 @@ def _for_project(entry, facts, repo, repo_path, prep, registry):
 
 def langs_is_doc(path):
     return path.lower().endswith((".md", ".rst", ".txt", ".json", ".lock", ".csv", ".yml", ".yaml", ".toml"))
+
+
+_ERROR_LINE = re.compile(r"\b(raise\s+\w+|throw\s+(?:new\s+)?\w+|except\s+[\w.]+|catch\s*\(|panic\(|log\.Fatal|return\s+err\b|os\.Exit\(|System\.exit\(|sys\.exit\()")
+_CONSTANT = re.compile(r"^\s*(?:(?:public|private|protected|static|final|const|let|var|export)\s+)*(?:[A-Za-z_<>\[\]]+\s+)?([A-Z][A-Z0-9_]{2,})\s*[:=]\s*(-?\d[\d_.]*|\"[^\"]{1,30}\"|'[^']{1,30}')\s*;?\s*(?:#.*|//.*)?$")
+_TEST_NAME = re.compile(r"(?:def\s+|func\s+|void\s+|it\(|test\()['\"]?([A-Za-z0-9_ .:/-]{3,60})")
+
+
+def _deep_probes(repo, name, facts, repo_path, prod, registry, head_ev):
+    out = []
+    docs = set(facts["doc_tokens"])
+    cache = {}
+
+    def lines_of(path):
+        if path not in cache:
+            cache[path] = _read_lines(repo_path, path)
+        return cache[path]
+
+    # a test: what behaviour does it check
+    best = None
+    for tf in sorted(facts["tests"]["files"], key=lambda t: t["path"]):
+        declared = tf.get("declaration_lines", [])
+        lines = lines_of(tf["path"]) if declared else None
+        if not lines:
+            continue
+        for k, n in enumerate(declared[1:] if len(declared) > 1 else declared, 1):
+            idx = declared.index(n)
+            end = declared[idx + 1] - 1 if idx + 1 < len(declared) else min(len(lines), n + 25)
+            body = "\n".join(l.decode("utf-8", "replace") for l in lines[n:min(end, n + 25)])
+            head = lines[n - 1].decode("utf-8", "replace")
+            ids = _identifiers_loose(body, exclude=set(textnorm.tokens(head)))
+            if len(ids) >= 3 and (best is None or len(ids) > best[0]):
+                best = (len(ids), tf["path"], n, head.strip(), ids, lines)
+    if best:
+        _n, path, n, head, ids, lines = best
+        body_text = "\n".join(l.decode("utf-8", "replace") for l in lines[n:min(len(lines), n + 25)])
+        m = _TEST_NAME.search(head)
+        label = (m.group(1).strip() if m else head[:50]).strip()
+        top = _ids(body_text, set(textnorm.tokens(head)), 5, docs)
+        ev = registry.code(repo, path, n, n, [lines[n - 1]])
+        a = anchors.make("", "test_assert", [anchors.group("identifier", [t], specific=True) for t in top], min_cover_pct=40, topic="test:" + label)
+        out.append(_probe(repo, name, "understanding", 2, "test_assert", "test:" + label,
+                          "In %s the test starting at line %d (%s): what behaviour does it check, and what bug would it catch if it started failing?" % (path, n, label),
+                          "Level 2 of understanding from deeper internals: the candidate reads their own test (names in its assertions) and says what it guards.",
+                          a, [ev] if ev else head_ev, [cell("understanding", 2)], facts, 2, key=label[:20]))
+
+    # an error path: what can go wrong here and what should happen
+    found = None
+    for f in sorted(prod, key=lambda f: (-f["lines"], f["path"])):
+        lines = lines_of(f["path"])
+        if not lines:
+            continue
+        for i, raw in enumerate(lines, 1):
+            text = raw.decode("utf-8", "replace")
+            if _ERROR_LINE.search(text) and not text.strip().startswith(("#", "//")):
+                ctx = "\n".join(l.decode("utf-8", "replace") for l in lines[max(0, i - 6):min(len(lines), i + 4)])
+                ids = _identifiers_loose(ctx, exclude=set(textnorm.tokens(text)))
+                if len(ids) >= 3:
+                    found = (f["path"], i, text.strip(), ctx, lines)
+                    break
+        if found:
+            break
+    if found:
+        path, i, text, ctx_text, lines = found
+        top = _ids(ctx_text, set(textnorm.tokens(text)), 5, docs)
+        ev = registry.code(repo, path, i, i, [lines[i - 1]])
+        a = anchors.make("", "error_path", [anchors.group("identifier", [t], specific=True) for t in top], min_cover_pct=40, topic="error:" + path)
+        out.append(_probe(repo, name, "design_reasoning", 2, "error_path", "error:" + path,
+                          "In %s line %d the code handles a failure (%s). What can go wrong at that point, and what should happen then?" % (path, i, text[:70]),
+                          "Level 2 of design reasoning from deeper internals: knows what fails at an error site and how the code responds.",
+                          a, [ev] if ev else head_ev, [cell("design_reasoning", 2)], facts, 2, key=posixpath.basename(path)))
+
+    # a named constant: why that value
+    const = None
+    for f in sorted(prod, key=lambda f: (-f["lines"], f["path"])):
+        lines = lines_of(f["path"])
+        if not lines:
+            continue
+        for i, raw in enumerate(lines, 1):
+            m = _CONSTANT.match(raw.decode("utf-8", "replace"))
+            if m and re.fullmatch(r"-?\d[\d_.]*", m.group(2)):
+                uses = []
+                for g in prod:
+                    gl = lines_of(g["path"]) or []
+                    for j, other in enumerate(gl, 1):
+                        t = other.decode("utf-8", "replace")
+                        if (g["path"] != f["path"] or j != i) and re.search(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(m.group(1)), t):
+                            uses.append((g["path"], j, t, gl))
+                if uses:
+                    const = (f["path"], i, m.group(1), m.group(2), uses[:3], lines)
+                    break
+        if const:
+            break
+    if const:
+        path, i, cname, value, uses, lines = const
+        ids = {}
+        use_text = "\n".join(t for _p, _j, t, _gl in uses)
+        top = _ids(use_text, set(textnorm.tokens(cname)), 5, docs)
+        if len(top) >= 2:
+            ev = [registry.code(repo, path, i, i, [lines[i - 1]])] + [registry.code(repo, up, uj, uj, [ul[uj - 1]]) for up, uj, _t, ul in uses[:1]]
+            a = anchors.make("", "constant", [anchors.group("identifier", [t], specific=True) for t in top], min_cover_pct=40, topic="constant:" + cname)
+            out.append(_probe(repo, name, "design_reasoning", 3, "constant", "constant:" + cname,
+                              "In %s line %d, %s is set to %s. Why that value, and what would happen if it were much larger or much smaller?" % (path, i, cname, value),
+                              "Level 3 of design reasoning from deeper internals: ties a constant to what the code does with it (names from its use sites).",
+                              a, [e for e in ev if e] or head_ev, [cell("design_reasoning", 3)], facts, 2, key=cname))
+    return out

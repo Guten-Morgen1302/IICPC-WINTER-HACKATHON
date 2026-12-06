@@ -85,7 +85,7 @@ class LexicalJudge(Judge):
         spans = ctx["answer_spans"]
         question_tokens = set(textnorm.tokens(ctx["question"]))
         joined = "\n".join(s["text"] for s in spans)
-        token_list = textnorm.tokens(joined)
+        token_list = textnorm.match_tokens(joined)
         token_set = set(token_list)
         fact_ids = [f["id"] for f in ctx["facts"]][:6]
         signals = []
@@ -118,7 +118,7 @@ class LexicalJudge(Judge):
     def _cite(anchor, spans):
         out = []
         for s in spans:
-            toks = set(textnorm.tokens(s["text"]))
+            toks = set(textnorm.match_tokens(s["text"]))
             if any(anchors.coverage(dict(anchor, groups=[g]), list(toks))[2] for g in anchor["groups"]):
                 out.append(s["id"])
             if len(out) >= 3:
