@@ -87,6 +87,8 @@ DEFAULTS = {
     "LOOKUP_MIN": (0.3, "lookup resistance at or above this counts as a good probe"),
     "HISTORY_PROBE_COMMITS": (2, "bug-fix style history probes per repository"),
     "DIFF_BYTES_CAP": (200000, "bytes of one commit diff read for a history probe"),
+    "NEGATION_GUARD": (0, "OFF (measured, rejected): words inside a negation's scope are not matched to anchor terms (evidence_engine/guards.py); cost 4 genuine terse credits for 0 liars caught"),
+    "NUMBER_GUARD": (0, "OFF (measured, rejected): a constant answer stating a number different from the code fact is a contradiction; +1 of 27 liars, too thin to ship"),
     "LOW_QUALITY_A_MARGIN": (1.0, "weak-evidence repos (LOW_PROBE_QUALITY) raise the Author boundary to A + this, instead of a hard cap"),
     
 }

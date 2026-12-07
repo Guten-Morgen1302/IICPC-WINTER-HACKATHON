@@ -18,7 +18,7 @@ import hashlib
 import re
 import threading
 
-from . import anchors, config, techs, textnorm
+from . import anchors, config, guards, techs, textnorm
 
 RELATIONS = config.RELATIONS
 BUCKETS = config.BUCKETS
@@ -78,6 +78,11 @@ def tech_contradiction(ctx):
     return spans, fact_ids
 
 
+def number_contradiction(ctx, joined):
+    """True when the question is about a named constant, the answer states a number and the code fact shows a different one."""
+    return bool(config.get("NUMBER_GUARD")) and ctx["probe"].get("kind") == "constant" and guards.number_conflict(joined, [f["text"] for f in ctx["facts"] if f.get("text")])
+
+
 def _compiled_stems(anchor):
     stems = set()
     for g in anchor["groups"]:
@@ -97,7 +102,7 @@ class LexicalJudge(Judge):
         spans = ctx["answer_spans"]
         question_tokens = set(textnorm.tokens(ctx["question"]))
         joined = "\n".join(s["text"] for s in spans)
-        token_list = textnorm.match_tokens(joined)
+        token_list = textnorm.match_tokens(guards.strip_negated(joined) if config.get("NEGATION_GUARD") else joined)
         token_set = set(token_list)
         fact_ids = [f["id"] for f in ctx["facts"]][:6]
         signals = []
@@ -114,6 +119,9 @@ class LexicalJudge(Judge):
             tc = tech_contradiction(ctx)
             if tc:
                 signals.append(self._signal(anchor, "contradicts", "high", None, tc[0], tc[1]))
+                continue
+            if number_contradiction(ctx, joined):
+                signals.append(self._signal(anchor, "contradicts", "medium", None, [spans[0]["id"]], fact_ids))
                 continue
             ok, bucket, matched, count, total = anchors.supported(anchor, token_list)
             if ok:

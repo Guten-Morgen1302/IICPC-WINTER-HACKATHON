@@ -20,7 +20,7 @@ guidance and then adjusted on candidate 01 only; 02 and 03 are reported separate
 import hashlib
 import re
 
-from . import anchors, judge as base, models, textnorm
+from . import anchors, config, guards, judge as base, models, textnorm
 
 SOFT_SIM = 0.66          # window / term cosine for a soft group match
 COPY_SIM = 0.90          # a sentence this close to a README sentence is a restatement
@@ -62,6 +62,11 @@ class EncoderJudge(base.Judge):
     def __init__(self):
         self.enc = models.get_encoder()
         self.weights_hash = models.weights_hash("encoder")
+
+    def warm(self, texts):
+        """Embed `texts` (the repositories' documentation sentences) and run one dummy pass, at `start`, so no turn pays the first-call and
+        cache-fill cost. Purely a speed-up: it changes no score (the same texts are embedded either way)."""
+        self.enc.embed(["warm up"] + [t for t in texts][:600])
 
     # -- helpers -----------------------------------------------------------------------------------------------------------------
     def _restated(self, spans, lookup):
@@ -116,11 +121,14 @@ class EncoderJudge(base.Judge):
             if tc:
                 signals.append(self._signal(anchor, "contradicts", "high", None, tc[0], tc[1]))
                 continue
+            if base.number_contradiction(ctx, joined):
+                signals.append(self._signal(anchor, "contradicts", "medium", None, [spans[0]["id"]], fact_ids))
+                continue
             contra = self._contradiction(ctx, spans)
             if contra:
                 signals.append(self._signal(anchor, "contradicts", contra[0], None, contra[1], fact_ids))
                 continue
-            tokens = textnorm.match_tokens(joined)
+            tokens = textnorm.match_tokens(guards.strip_negated(joined) if config.get("NEGATION_GUARD") else joined)
             denial = base._BLANKET_DENIAL.search(joined) if anchor["kind"] in base._DENIAL_KINDS else None
             if denial:
                 cited = [s["id"] for s in spans if base._BLANKET_DENIAL.search(s["text"])][:2]

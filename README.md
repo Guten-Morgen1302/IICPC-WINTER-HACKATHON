@@ -1,6 +1,6 @@
 # Evidence Engine: a deterministic AI interviewer (IICPC Winter Hackathon 2026, PS3)
 
-Status: **Gate 6 (Judge ablation: lexical, encoder, nli, llm; ships `JUDGE=encoder`; see docs/ablation.md)**. All seven harness methods return schema-valid replies; the brief is built from a
+Status: **Gate 7 (real `rank()`, Trust & Stress tests, latency report; see docs/performance.md; Judge ablation in docs/ablation.md; ships `JUDGE=encoder`)**. All seven harness methods return schema-valid replies; the brief is built from a
 fact base (files, languages, symbols, imports, manifests, tests, build logs, history, blame) in which every fact
 carries an Evidence ID resolved to exact line ranges, full commit ids or verbatim log quotes. Nothing is judged yet
 (every verdict is Inconclusive). Design and gates: [docs/designs/ps3-evidence-engine.md](docs/designs/ps3-evidence-engine.md).
@@ -24,7 +24,7 @@ On Windows use WSL; the Docker shim translates paths so no Docker Desktop settin
 scripts/gate.sh 1      # preflight, build, smoke, 6 candidates x 2 modes, rank, repro; tags submission:gate1
 scripts/test-in-docker.sh   # the same pytest suite inside the pinned Python 3.11 + Debian git image
 scripts/smoke.sh       # warm check on the built image, no rebuild: PASS smoke: 7 replies match expected.jsonl
-python -m pytest tests -q   # protocol, envelope, wrapper, coverage matrix, fact base, fuzz, limits (152 tests)
+python -m pytest tests -q   # protocol, envelope, wrapper, coverage matrix, fact base, fuzz, limits (174 tests)
 python eval/dump_facts.py PATH [--summary]   # dump the fact base and registry of one repo or .bundle
 ```
 

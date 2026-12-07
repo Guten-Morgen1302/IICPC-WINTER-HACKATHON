@@ -1,4 +1,4 @@
-"""Test isolation: the Gate 1 to 4 tests assert the declared default LLR table (config.LLR_DEFAULTS); only test_gate5 and the
+"""Test isolation: the Gate 1 to 4 tests assert the declared default LLR table (config.LLR_DEFAULTS); only test_gate5, test_gate7 and the
 benchmark see the calibrated table that ships in evidence_engine/calibration/lexical.json."""
 import os
 import sys
@@ -15,7 +15,7 @@ from evidence_engine import config  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def declared_llr_table(request):
-    if os.path.basename(str(request.node.fspath)) == "test_gate5.py":
+    if os.path.basename(str(request.node.fspath)) in ("test_gate5.py", "test_gate7.py"):
         yield
         return
     shipped, source = dict(config.LLR_TABLE), config.LLR_SOURCE

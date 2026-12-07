@@ -116,3 +116,21 @@ Not adopted: `nli` (no accuracy gain, 6% false contradictions) and `llm` (not us
 is that the encoder is a small, safe improvement on a lexical baseline that was already free of false Not Author and false Author on
 this benchmark, and that the largest remaining weaknesses (ad-hoc anchors for off-script questions, confident liars who reuse the
 right terms) are not fixed by any arm measured here.
+
+## Gate 7 follow-up: two CPU fixes tried on the encoder, both rejected
+
+Rule: keep a fix only if it improves the 01 to 03 metrics with 0 false Not Author and no added genuine `contradicts`.
+
+1. **Encoder retrieval for off-script questions** (ground a question without exact identifiers on the top-matching repo facts): did not improve
+   off-script recall (still 9/44) and was reverted; `planner.py` is unchanged.
+2. **Negation and number guards** (`evidence_engine/guards.py`, config `NEGATION_GUARD`, `NUMBER_GUARD`): they did not reduce the 7/27 confident liars credited
+   as supports without costing genuine answers, so both stay **OFF** by default. The code remains behind the toggles for inspection.
+
+The weak slices (off-script 9/44, contradiction 7/27 credited) are unchanged and remain the main open weakness.
+
+## Known limitation of `rank()` (Gate 7)
+
+Job-fit probes are generated only for JD requirements that the resume matches. For the three calibration candidates under the starter JD none exist, so every
+report has `job_fit` level null and `rank()` orders by verdict, then project counts, then candidate id. Authors therefore tie on fit and are separated only by
+that content-free rule. The ranking is deterministic and never uses fluency or length, but it does not yet separate equally verified Authors by JD fit.
+An attempt to ask job-fit probes after authorship was decided had no effect (no such probes exist) and was reverted.

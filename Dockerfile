@@ -13,12 +13,14 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
 
-# Gate 6 Judges (encoder, nli, llm): CPU libraries and pinned model weights, fetched once at BUILD time (this is the only network
-# use; the container has none at run time). Every weight file is verified against scripts/model_hashes.json (SHA-256) and the
-# build fails on a mismatch. llama-cpp-python comes from its CPU wheel index; a GPU build of it is used on a T4 host (see README).
+# Shipped Judge (docs/ablation.md): the sentence encoder. Libraries and the one pinned weight set are fetched at BUILD time (the only
+# network use; the container has none at run time). Every weight file is verified against scripts/model_hashes.json (SHA-256) and the
+# build fails on a mismatch. The experimental nli and llm arms are not baked in (2.7 GB, no accuracy gain / not usable on CPU); asking
+# for them without their weights falls back to lexical with JUDGE_UNAVAILABLE.
 WORKDIR /build
 COPY requirements-models.txt scripts/fetch_models.py scripts/model_hashes.json /build/
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.14.0     && pip install --no-cache-dir --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements-models.txt     && python fetch_models.py --dest /app/models     && rm -rf /build /root/.cache
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.14.0     && pip install --no-cache-dir -r requirements-models.txt     && python fetch_models.py --only encoder --dest /app/models     && rm -rf /build /root/.cache
+
 ENV EVIDENCE_MODELS=/app/models HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 # The shipped Judge (docs/ablation.md). `JUDGE=lexical` selects the baseline; a missing weight file falls back to it with JUDGE_UNAVAILABLE.
 ENV JUDGE=encoder

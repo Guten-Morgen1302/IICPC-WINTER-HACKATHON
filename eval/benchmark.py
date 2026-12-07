@@ -80,14 +80,16 @@ def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", 
     for name, facts in engine.prep["facts"].items():
         langs[name] = {"python": "Python", "javascript": "JavaScript", "java": "Java"}.get((facts["languages"] or [{"lang": ""}])[0]["lang"], "software")
     persona = build_personas(readmes, langs)[persona_name]
-    turns, suggest_s, record_s = [], [], []
+    turns, suggest_s, record_s, asked_s = [], [], [], []
     for n in range(1, max_questions + 1):
         t0 = time.monotonic()
         sug, _c = call(engine, "suggest")
         suggest_s.append(time.monotonic() - t0)
         if sug.get("question") is None:
             break
+        t0 = time.monotonic()
         call(engine, "asked", question=sug["question"])
+        asked_s.append(time.monotonic() - t0)
         probe = engine.iv.pending["probe"]
         answer = persona.answer(probe, n, followup=bool(probe.get("followup_of_probe")))
         t0 = time.monotonic()
@@ -98,6 +100,9 @@ def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", 
         base = probe.get("followup_of_probe") or probe
         turns.append({"n": n, "repo": base["repo"], "probe": base["id"], "kind": base["kind"], "followup": bool(probe.get("followup_of_probe")),
                       "relation": sig["relation"] if sig else None, "bucket": sig["confidence_bucket"] if sig else None, "flagged": len(t["flagged"])})
+    t0 = time.monotonic()
+    call(engine, "notes")
+    notes_s = time.monotonic() - t0
     t0 = time.monotonic()
     report = call(engine, "report")[0]
     report_s = time.monotonic() - t0
@@ -110,7 +115,7 @@ def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", 
             "levels": {k: v["level"] for k, v in report["skills"].items()}, "turns": turns,
             "reasons": {r: v["reasons"][0] for r, v in verdicts.items()},
             "structural": {r: bool(v["structural"]) for r, v in verdicts.items()},
-            "latency": {"start": start_s, "suggest": suggest_s, "record": record_s, "report": report_s},
+            "latency": {"start": start_s, "suggest": suggest_s, "asked": asked_s, "record": record_s, "notes": notes_s, "report": report_s},
             "signals_fired": sorted({s["name"] + "[" + s["repo"] + "]" for s in engine.prep["signals"] if s["fired"] and s["applicable"] and s["class"] in ("R", "C")})}
 
 

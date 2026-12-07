@@ -9,7 +9,7 @@ import os
 import threading
 import time
 
-from . import brief, config, judge as judgemod, pii, resume as resumemod
+from . import brief, config, judge as judgemod, pii, rank as rankmod, resume as resumemod
 from .errors import ProtocolError
 from .interview import Interview
 from .registry import Registry
@@ -87,6 +87,12 @@ class Engine(object):
             if judge.name != "lexical":                      # the lexical table is loaded when the engine is imported
                 config.load_judge_table(judge.name)
         iv = Interview(prep, registry, mode, safe, banned)
+        warm = getattr(safe.primary, "warm", None)
+        if warm is not None:
+            try:                                           # a speed-up only: any failure leaves the Judge to embed lazily
+                warm([t for facts in prep["facts"].values() for t in facts.get("doc_sentences", [])])
+            except Exception:
+                pass
         with self.lock:
             self.mode, self.registry, self.prep, self.iv = mode, registry, prep, iv
             self.requirements = prep["requirements"]
@@ -149,9 +155,8 @@ class Engine(object):
         return self.iv.report()
 
     def rank(self, job_description, reports):
-        # Fresh object, start was not called. Gate 7 implements the real aggregate; until then ordered by candidate id.
-        return {"ranking": [{"candidate": e["candidate"], "reason": "Nothing is compared yet (Gate 7); ordered by candidate id."}
-                            for e in sorted(reports, key=lambda e: e["candidate"])]}
+        """Fresh object, `start` not called: a deterministic order from the reports and the job description alone (see rank.py)."""
+        return rankmod.rank(job_description, reports)
 
     # ---- watchdog fallback (called by the adapter after cancelling the token) ---------------------------------------------------------
     def on_watchdog(self, method, params):
