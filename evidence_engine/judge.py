@@ -66,6 +66,18 @@ _BLANKET_DENIAL = re.compile(r"(?i)\b((?:i|we)\s+(?:did\s*not|didn't|never)\s+(?
 _DENIAL_KINDS = ("own_parts", "first_commits", "bugfix", "own_extend", "components", "decision_rationale")
 
 
+def tech_contradiction(ctx):
+    """(cited answer span IDs, cited fact IDs) when the answer asserts a technology the fact base shows is not used, else None.
+    Computed once per turn from the fact base (claims.answer_tech_contradictions) and shared by every Judge arm, so the arms differ
+    only in how they read meaning, not in this fact check."""
+    found = ctx.get("tech_contradictions")
+    if not found:
+        return None
+    spans = [f["span_id"] for f in found][:2]
+    fact_ids = [f["id"] for f in ctx["facts"]][:6]
+    return spans, fact_ids
+
+
 def _compiled_stems(anchor):
     stems = set()
     for g in anchor["groups"]:
@@ -98,6 +110,10 @@ class LexicalJudge(Judge):
             if denial:
                 cited = [s["id"] for s in spans if _BLANKET_DENIAL.search(s["text"])][:2]
                 signals.append(self._signal(anchor, "contradicts", "high", None, cited, fact_ids))
+                continue
+            tc = tech_contradiction(ctx)
+            if tc:
+                signals.append(self._signal(anchor, "contradicts", "high", None, tc[0], tc[1]))
                 continue
             ok, bucket, matched, count, total = anchors.supported(anchor, token_list)
             if ok:
@@ -229,7 +245,17 @@ class SafeJudge(object):
 
 
 def get_judge(name):
-    """(Judge, codes). Only the lexical Judge is built in at Gate 4; the others arrive as Gate 6 ablation arms."""
+    """(Judge, codes). `lexical` is built in; `encoder`, `nli` and `llm` need the pinned local weights (scripts/fetch_models.py) and
+    fall back to the lexical Judge with JUDGE_UNAVAILABLE when a library or a weight file is missing or fails to load."""
     if name in (None, "", "lexical"):
         return LexicalJudge(), []
+    try:
+        if name in ("encoder", "nli"):
+            from . import judge_semantic
+            return (judge_semantic.EncoderJudge() if name == "encoder" else judge_semantic.NLIJudge()), []
+        if name == "llm":
+            from . import judge_llm
+            return judge_llm.LLMJudge(), []
+    except BaseException:                      # a missing library, a missing or corrupt weight file, out of memory: never a crash
+        return LexicalJudge(), ["JUDGE_UNAVAILABLE"]
     return LexicalJudge(), ["JUDGE_UNAVAILABLE"]

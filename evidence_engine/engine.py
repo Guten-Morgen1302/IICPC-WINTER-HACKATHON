@@ -81,8 +81,11 @@ class Engine(object):
         if self._judge is not None:
             safe, judge_codes = (self._judge if isinstance(self._judge, judgemod.SafeJudge) else judgemod.SafeJudge(self._judge)), []
         else:
-            judge, judge_codes = judgemod.get_judge(os.environ.get("JUDGE"))
+            # models are loaded only when there is something to judge (a start with no repositories asks no probe)
+            judge, judge_codes = judgemod.get_judge(os.environ.get("JUDGE") if repos else None)
             safe = judgemod.SafeJudge(judge)
+            if judge.name != "lexical":                      # the lexical table is loaded when the engine is imported
+                config.load_judge_table(judge.name)
         iv = Interview(prep, registry, mode, safe, banned)
         with self.lock:
             self.mode, self.registry, self.prep, self.iv = mode, registry, prep, iv

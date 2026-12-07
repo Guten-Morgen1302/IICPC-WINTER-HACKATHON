@@ -3,7 +3,7 @@
 The state is a plain log (`asked_log`, `turns`). Observations, SPRT sums, levels and verdicts are recomputed from that log by the
 pure functions in sprt.py, so the same log always gives the same report (no hidden accumulators, no clock).
 """
-from . import config, judge as judgemod, planner, probes as probegen, sprt, textnorm
+from . import claims, config, judge as judgemod, planner, probes as probegen, sprt, textnorm
 from .ingest import first_words
 
 AREAS = ("ownership", "understanding", "design_reasoning", "job_fit")
@@ -158,7 +158,17 @@ class Interview(object):
             return turn
         ctx = {"question": turn["question"], "probe": {k: probe[k] for k in ("id", "area", "level", "kind", "topic")},
                "anchors": [probe["anchor"]], "answer_spans": spans, "facts": self._fact_texts(probe),
+               "lookup": (self.prep["facts"].get(probe.get("repo")) or {}).get("doc_sentences", []),
                "history_ids": [i for i in probe["evidence"] if i.startswith("commit:")]}
+        base_probe = probe.get("followup_of_probe") or probe
+        if base_probe["kind"] in claims.CONTRADICTABLE_KINDS and spans:
+            found = claims.answer_tech_contradictions([sp["text"] for sp in spans], self.prep["facts"].get(probe.get("repo")))
+            if found:
+                ctx["tech_contradictions"] = [{"tech": f["tech"], "span_id": spans[f["span_index"]]["id"]} for f in found]
+                for f in found:
+                    for ev in f["evidence"]:
+                        if ev not in [x["id"] for x in ctx["facts"]]:
+                            ctx["facts"].append({"id": ev, "text": "the project's own language (fact base)"})
         signals, hint, codes, used = self.judge.assess(ctx, time_left)
         turn.update(signals=signals, codes=codes, judge=used, follow_up_hint=hint)
         if not signals:

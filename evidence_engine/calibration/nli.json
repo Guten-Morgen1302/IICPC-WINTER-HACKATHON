@@ -1,0 +1,93 @@
+{
+ "A": 1.8769172775683618,
+ "B": -3.7495040759303713,
+ "alpha": 0.15,
+ "beta": 0.02,
+ "counts": {
+  "absent|high": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "absent|low": {
+   "genuine": 35,
+   "non_genuine": 28
+  },
+  "absent|medium": {
+   "genuine": 27,
+   "non_genuine": 211
+  },
+  "contradicts|high": {
+   "genuine": 8,
+   "non_genuine": 2
+  },
+  "contradicts|low": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "contradicts|medium": {
+   "genuine": 5,
+   "non_genuine": 3
+  },
+  "off_topic|high": {
+   "genuine": 0,
+   "non_genuine": 20
+  },
+  "off_topic|low": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "off_topic|medium": {
+   "genuine": 1,
+   "non_genuine": 32
+  },
+  "supports|high": {
+   "genuine": 71,
+   "non_genuine": 4
+  },
+  "supports|low": {
+   "genuine": 14,
+   "non_genuine": 3
+  },
+  "supports|medium": {
+   "genuine": 57,
+   "non_genuine": 8
+  }
+ },
+ "input_hash": "c67f94cf198cb253",
+ "judge": "nli-1",
+ "label": "all calibration candidates, all slices",
+ "labels": {
+  "genuine": 218,
+  "non_genuine": 311
+ },
+ "notes": [
+  "contradicts|low has 0 observation(s): backed off to the pooled contradicts value",
+  "absent|high has 0 observation(s): backed off to the pooled absent value",
+  "off_topic|low has 0 observation(s): backed off to the pooled off_topic value",
+  "contradicts|low fitted 1.197, sanity rule set it to 0.000",
+  "contradicts|medium fitted 0.745, sanity rule set it to 0.000",
+  "contradicts|high fitted 1.438, sanity rule set it to 0.000",
+  "absent|low fitted 0.556, sanity rule set it to 0.000",
+  "absent|medium fitted -1.685, sanity rule set it to -0.500",
+  "absent|high fitted -0.988, sanity rule set it to -0.500",
+  "off_topic|low fitted -2.927, sanity rule set it to -0.500",
+  "off_topic|medium fitted -2.464, sanity rule set it to -0.500",
+  "off_topic|high fitted -2.705, sanity rule set it to -0.500"
+ ],
+ "table": {
+  "absent|high": -0.5,
+  "absent|low": 0.0,
+  "absent|medium": -0.5,
+  "contradicts|high": 0.0,
+  "contradicts|low": 0.0,
+  "contradicts|medium": 0.0,
+  "off_topic|high": -0.5,
+  "off_topic|low": -0.5,
+  "off_topic|medium": -0.5,
+  "supports|high": 3.0068,
+  "supports|low": 1.6613,
+  "supports|medium": 2.2028
+ },
+ "version": 1,
+ "weights_hash": "170fcd178c377037"
+}

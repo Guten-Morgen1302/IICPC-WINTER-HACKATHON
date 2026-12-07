@@ -1,0 +1,88 @@
+"""Gate 6 slice: off-script asked() questions (the interviewer's own words, as in copilot mode) with hand-written genuine answers.
+
+Each question names something in one calibration repository (a function, a class, a file or a value) the way a human interviewer
+who has read the code would, in words no probe uses. `fluent` and `terse` are genuine answers; the bluffer and skimmer answers
+for the same questions are produced by eval/personas/others.py (a generic bluff and README sentences). The facts in the answers are
+the ones already recorded in the Gate 5 answers and checked against the code when they were written.
+"""
+
+OFFSCRIPT = [
+    # selfchat
+    {"repo": "selfchat", "q": "What does _lines in store.py do when it meets a line it cannot parse?",
+     "fluent": "It skips that line, prints a warning to stderr with the line number, and keeps reading the remaining notes, which all() then replays. That is the point of one JSON object per line: a half written last line after a crash must not take the earlier notes with it.",
+     "terse": "_lines skip the broken line and print warning with line number, other notes still load. because one json per line so crash only break last line"},
+    {"repo": "selfchat", "q": "How does find_tags in message.py treat a tag typed in capital letters?",
+     "fluent": "It lowercases every tag and keeps each tag only once, in the order it first appeared, so #Lab and #lab are the same tag. The with_tag lookup in the store follows the same rule.",
+     "terse": "find_tags make all tag small letters and remove same tag second time, order stay. #Lab and #lab become one"},
+    {"repo": "selfchat", "q": "Why does _append look at the end of the file before it writes a note?",
+     "fluent": "If a crash left a last line without a newline, writing the next note straight after it would glue the two together and spoil both. So _append checks whether the file ends without a newline and adds one first.",
+     "terse": "_append check if file end without newline, if yes it add newline first. else new note stick to the broken line"},
+    {"repo": "selfchat", "q": "What happens in repl.py if I type the last command and give it no number?",
+     "fluent": "It shows the default number of recent notes, which is five (LAST_DEFAULT). If you give a number it uses that one instead.",
+     "terse": "it show last five notes, LAST_DEFAULT is five. with number it show that many"},
+    # tlawng-raft
+    {"repo": "tlawng-raft", "q": "What does createWorld do with the seed it receives?",
+     "fluent": "It passes the seed to makeRng in rng.js and keeps that generator in the world, so every obstacle the spawner places comes from the same sequence. The same seed therefore gives the same river.",
+     "terse": "createWorld give seed to makeRng in rng.js, spawner use this generator for rocks. same seed same river"},
+    {"repo": "tlawng-raft", "q": "Why is there a MAX_FRAME in config.js?",
+     "fluent": "It caps how much elapsed time one frame may feed into the fixed step loop. If a slow phone or a hidden tab makes a frame very long, the game would otherwise try to catch up with hundreds of steps at once and freeze.",
+     "terse": "MAX_FRAME limit time one frame can catch up. if phone slow game not do too many steps and freeze"},
+    {"repo": "tlawng-raft", "q": "What does storage.js keep, and when is it read?",
+     "fluent": "storage.js keeps the best score in the browser's localStorage. It is read when the game starts so the start screen can show it, and written when a run ends with a better distance.",
+     "terse": "storage.js save best score in localStorage, read when game start, write when run finish and score is better"},
+    {"repo": "tlawng-raft", "q": "How does the spawner decide where the next rock goes?",
+     "fluent": "makeRow asks the seeded generator for the next numbers: the empty lane moves a small random step from the previous row's empty lane and rocks fill the other lanes, so the layout looks random but is fully determined by the seed.",
+     "terse": "makeRow ask seeded rng for number, empty lane move small step from last row, rocks in other lanes. look random but same seed same"},
+    # splitkar
+    {"repo": "splitkar", "q": "What does the shared_by column in the CSV change in the Ledger?",
+     "fluent": "If it lists names separated by semicolons, only those people share that expense and get the split; an empty value still means everybody in the file. The reader fills a sharedBy list on the Expense and the Ledger divides over that list.",
+     "terse": "shared_by say who share the expense, names with semicolon. empty mean everybody. reader put sharedBy list in Expense, Ledger divide between them"},
+    {"repo": "splitkar", "q": "Who gets the leftover paise in Ledger when an amount does not divide evenly?",
+     "fluent": "The sharers are sorted by name, the amount is divided, and the leftover paise are given one each to the first people in that order, so the result never depends on the order of the rows in the CSV.",
+     "terse": "Ledger sort sharers by name, divide, then one extra paisa to first people in name order. csv order not matter"},
+    {"repo": "splitkar", "q": "How does ExpenseReader turn the rupee text into the amount it stores?",
+     "fluent": "It moves the decimal point two places, so the rupee text becomes a whole number of paise in an int, and the rest of the code never sees a floating point amount.",
+     "terse": "ExpenseReader move decimal point two place, text rupee become int paise. no float after that"},
+    {"repo": "splitkar", "q": "Where do the balances in the report come from?",
+     "fluent": "The Ledger adds each person's paid amounts and subtracts their share of every expense, and the report prints those balances; because all of it is integer paise they add up to exactly zero.",
+     "terse": "Ledger add what person paid and minus their share of each expense. report print it. all int so total is zero"},
+    # parcel-tracker
+    {"repo": "parcel-tracker", "q": "What does add_event in store.py check before it inserts a new event?",
+     "fluent": "It checks the status is known and that the move from the latest status is allowed, then compares the new occurred_at with the latest event of the same parcel and raises TransitionError if the new one is older. All times use one fixed UTC format, so comparing the strings works.",
+     "terse": "add_event check status allowed from last status, then compare occurred_at with latest event, if older raise TransitionError. times utc same format so string compare ok"},
+    {"repo": "parcel-tracker", "q": "Why does connect set a pragma on every new connection?",
+     "fluent": "SQLite ignores foreign key declarations unless PRAGMA foreign_keys is switched on for the connection. connect turns it on every time, so the events table really cannot point at a parcel that does not exist.",
+     "terse": "sqlite ignore foreign key unless pragma foreign_keys on. connect set it each connection so event cannot have missing parcel"},
+    {"repo": "parcel-tracker", "q": "What is MAX_LIMIT for in the list endpoint of server.py?",
+     "fluent": "It is the ceiling on how many parcels one call may ask for, one hundred. A client asking for more is held to that, and a limit below one is rejected, so one call cannot return a huge list.",
+     "terse": "MAX_LIMIT is max parcels one list call, hundred. bigger limit cut down, less than one is rejected"},
+    {"repo": "parcel-tracker", "q": "What does init_db do when it runs, and why does it commit only once?",
+     "fluent": "It runs the whole schema script, tables and index, and then commits once, so either all of the schema exists or none of it. A stop half way cannot leave a parcels table without its events table.",
+     "terse": "init_db run whole schema script then one commit. so all tables and index together or nothing"},
+    # roomsplit
+    {"repo": "roomsplit", "q": "What does cmd_add do with room.json?",
+     "fluent": "It loads the whole file, appends the new expense in paise, and saves the file again. There is no locking, so two people adding at the same moment could overwrite each other and the later save wins.",
+     "terse": "cmd_add load whole room.json, add expense in paise and save file again. no lock so two at same time one lost"},
+    {"repo": "roomsplit", "q": "What does to_paise in money.py accept and return?",
+     "fluent": "It takes the rupee text typed by the user, like 113.33, and returns the amount as a whole number of paise, so everything after it is integer arithmetic.",
+     "terse": "to_paise take rupee text like 113.33 and return int paise. after that all int"},
+    {"repo": "roomsplit", "q": "How does settle decide who pays whom?",
+     "fluent": "It walks the people who owe and the people who are owed, both in name order, and lets the one who owes pay the receiver whose turn it is the smaller of the two amounts; every payment finishes at least one person, so a room of n people needs at most n minus one payments.",
+     "terse": "settle go through who owe and who get in name order, one pay the other the smaller amount, every payment finish one person so at most n minus 1 payments"},
+    {"repo": "roomsplit", "q": "What does test_payments_clear_every_balance in test_settle.py prove?",
+     "fluent": "For fifty random rooms of two to eight people with random expenses it checks that settle gives at most n minus one payments, every payment is positive, and applying them makes every balance exactly zero, which holds because the amounts are whole paise.",
+     "terse": "test make 50 random rooms, check settle give at most n minus 1 payments, each more than zero, and after them all balances are zero. work because paise integer"},
+    # campus-eats
+    {"repo": "campus-eats", "q": "How does MenuSearch order its results?",
+     "fluent": "In three groups joined at the end: names that start with the text first, then names that merely contain it, then category matches, and inside each group the menu order is kept.",
+     "terse": "MenuSearch put three group: name start with text, name contain text, then category match. menu order inside each"},
+    {"repo": "campus-eats", "q": "What does InboxNotifier.send do when two messages for one student arrive together?",
+     "fluent": "send is synchronized, so the two calls run one after the other: each message is added to that student's list and the unread count is increased, and neither is lost.",
+     "terse": "send is synchronized so one by one. message added to student list and unread count plus one, none lost"},
+    {"repo": "campus-eats", "q": "What does handleMenuSearch do with the max parameter?",
+     "fluent": "It reads the max price in rupees, multiplies it by 100 to get paise, and passes that to the search so prices, which are ints in paise, are compared without any decimal.",
+     "terse": "handleMenuSearch take max in rupee times 100 to paise, give to search. prices are int paise"},
+    {"repo": "campus-eats", "q": "What does NotificationService do when an order changes status?",
+     "fluent": "It decides which message to write for the new status and hands it to a Notifier, without knowing how it is delivered; InboxNotifier is the implementation that puts it in the student's inbox.",
+     "terse": "NotificationService choose message for new status and give to Notifier. InboxNotifier put in student inbox"},
+]

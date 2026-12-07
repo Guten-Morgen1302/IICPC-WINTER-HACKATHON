@@ -13,6 +13,16 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
 
+# Gate 6 Judges (encoder, nli, llm): CPU libraries and pinned model weights, fetched once at BUILD time (this is the only network
+# use; the container has none at run time). Every weight file is verified against scripts/model_hashes.json (SHA-256) and the
+# build fails on a mismatch. llama-cpp-python comes from its CPU wheel index; a GPU build of it is used on a T4 host (see README).
+WORKDIR /build
+COPY requirements-models.txt scripts/fetch_models.py scripts/model_hashes.json /build/
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.14.0     && pip install --no-cache-dir --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements-models.txt     && python fetch_models.py --dest /app/models     && rm -rf /build /root/.cache
+ENV EVIDENCE_MODELS=/app/models HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# The shipped Judge (docs/ablation.md). `JUDGE=lexical` selects the baseline; a missing weight file falls back to it with JUDGE_UNAVAILABLE.
+ENV JUDGE=encoder
+
 # Non-root user: the candidate data is mounted read-only at /data.
 RUN useradd --create-home --uid 10001 engine
 WORKDIR /app

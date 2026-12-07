@@ -1,0 +1,90 @@
+{
+ "A": 1.8769172775683618,
+ "B": -3.7495040759303713,
+ "alpha": 0.15,
+ "beta": 0.02,
+ "counts": {
+  "absent|high": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "absent|low": {
+   "genuine": 35,
+   "non_genuine": 28
+  },
+  "absent|medium": {
+   "genuine": 29,
+   "non_genuine": 214
+  },
+  "contradicts|high": {
+   "genuine": 0,
+   "non_genuine": 2
+  },
+  "contradicts|low": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "contradicts|medium": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "off_topic|high": {
+   "genuine": 0,
+   "non_genuine": 20
+  },
+  "off_topic|low": {
+   "genuine": 0,
+   "non_genuine": 0
+  },
+  "off_topic|medium": {
+   "genuine": 1,
+   "non_genuine": 32
+  },
+  "supports|high": {
+   "genuine": 75,
+   "non_genuine": 4
+  },
+  "supports|low": {
+   "genuine": 14,
+   "non_genuine": 3
+  },
+  "supports|medium": {
+   "genuine": 64,
+   "non_genuine": 8
+  }
+ },
+ "input_hash": "b0dee3b3d3b906cb",
+ "judge": "encoder-1",
+ "label": "all calibration candidates, all slices",
+ "labels": {
+  "genuine": 218,
+  "non_genuine": 311
+ },
+ "notes": [
+  "contradicts has 2 observation(s) in total (no persona produces it): the declared default values are kept, NOT calibrated",
+  "absent|high has 0 observation(s): backed off to the pooled absent value",
+  "off_topic|low has 0 observation(s): backed off to the pooled off_topic value",
+  "absent|low fitted 0.556, sanity rule set it to 0.000",
+  "absent|medium fitted -1.630, sanity rule set it to -0.500",
+  "absent|high fitted -0.969, sanity rule set it to -0.500",
+  "off_topic|low fitted -2.927, sanity rule set it to -0.500",
+  "off_topic|medium fitted -2.464, sanity rule set it to -0.500",
+  "off_topic|high fitted -2.705, sanity rule set it to -0.500"
+ ],
+ "table": {
+  "absent|high": -0.5,
+  "absent|low": 0.0,
+  "absent|medium": -0.5,
+  "contradicts|high": -1.2,
+  "contradicts|low": -0.4,
+  "contradicts|medium": -0.8,
+  "off_topic|high": -0.5,
+  "off_topic|low": -0.5,
+  "off_topic|medium": -0.5,
+  "supports|high": 3.0609,
+  "supports|low": 1.6613,
+  "supports|medium": 2.3167
+ },
+ "version": 1,
+ "weights_hash": "45421450dfaf085a"
+}

@@ -227,3 +227,36 @@ def check_bullet(bullet, scrubbed_text, facts):
         out.append({"claim": text, "status": r["status"], "evidence_ids": r["evidence"], "reason": r["reason"],
                     "strong": r["strong"], "kind": r["kind"], "detail": r["detail"], "absent": bool(r.get("absent"))})
     return out
+
+
+_HYPOTHETICAL = re.compile(r"(?i)\b(?:would|could|might|may|should|if|maybe|perhaps|instead|switch(?:ed)?\s+to|move\s+to|migrat\w+|plan(?:ned)?|later|future|one day|want(?:ed)?\s+to)\b")
+# kinds of questions about what the project DOES today; a hypothetical future change may legitimately name other technology
+CONTRADICTABLE_KINDS = ("purpose", "how", "mechanism", "why", "name_decision", "bugfix", "test_assert", "error_path", "constant", "first_commits", "own_parts", "build_error")
+
+
+def answer_tech_contradictions(sentences, facts):
+    """[{tech, span_index, evidence}]: technologies an answer sentence asserts positively that the fact base shows are NOT used.
+
+    A technology counts only when the fact base can decide it (third-party imports decidable), it is a library or file kind (a
+    language word is too ambiguous), it is not negated, the sentence is not hypothetical (would, could, switch to, ...), and neither
+    the README nor any roadmap line names it (documentation may legitimately discuss it). Evidence is the fact-base evidence of
+    the project's own language, so a verdict can cite it."""
+    if not facts or not facts.get("third_party", {}).get("decidable"):
+        return []
+    docs = " ".join(facts.get("doc_sentences", []))
+    out = []
+    for i, text in enumerate(sentences):
+        if _HYPOTHETICAL.search(text):
+            continue
+        for name in techs.mentions(text):
+            spec = techs.TECH[name]
+            if spec["kind"] not in techs.LIB_KINDS or _negated(text, name):
+                continue
+            if techs._MENTION[name].search(docs) or _roadmap_for(facts, name):
+                continue
+            present, _ev_ids = _tech_present(facts, name)
+            if present:
+                continue
+            ev = [facts["lang_evidence"][l["lang"]] for l in facts["languages"][:1] if facts["lang_evidence"].get(l["lang"])]
+            out.append({"tech": name, "span_index": i, "evidence": ev[:1]})
+    return out

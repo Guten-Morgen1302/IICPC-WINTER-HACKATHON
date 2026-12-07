@@ -2,3 +2,5 @@ runs
 .git
 .gstack
 **/__pycache__
+models
+gate6-bundle.zip

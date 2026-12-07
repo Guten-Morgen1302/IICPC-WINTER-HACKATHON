@@ -9,3 +9,6 @@ out/
 # local-only inputs, not part of the submission
 meetingtranscript.txt
 AI Interviewer Problem Statement.pdf
+
+models/
+gate6-bundle.zip

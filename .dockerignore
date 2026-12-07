@@ -1,3 +1,6 @@
 *
 !evidence_engine
 **/__pycache__
+!scripts/fetch_models.py
+!scripts/model_hashes.json
+!requirements-models.txt

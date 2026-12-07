@@ -6,6 +6,7 @@ Evidence ID Registry that were registered from exact line bytes, full commit ids
 Everything iterates in sorted order, so the same repository gives the same facts.
 """
 import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -44,7 +45,7 @@ def _empty(repo, head, note):
     return {"repo": repo, "head": head, "empty": True, "notes": [note], "budget_hits": [], "files": [],
             "languages": [], "symbols": [], "imports": [], "manifests": [], "tests": {"files": [], "total": 0},
             "top_file": None, "decisions": [], "roadmap": [], "injection": [], "lang_evidence": {},
-            "third_party": {"decidable": [], "imports": []}, "marker_files": {}, "doc_tokens": [], "build": None, "history": None, "blame": None, "skipped": {}}
+            "third_party": {"decidable": [], "imports": []}, "marker_files": {}, "doc_tokens": [], "doc_sentences": [], "build": None, "history": None, "blame": None, "skipped": {}}
 
 
 def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=None, run_output=None):
@@ -226,6 +227,7 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
     third_party = _third_party(repo, files, file_lines, imports, registry)
 
     doc_tokens = _doc_tokens(files, file_lines)
+    doc_sentences = _doc_sentences(files, file_lines)
 
     # ---- build facts ----------------------------------------------------------------------
     build = None
@@ -258,7 +260,7 @@ def build_repo_facts(repo, repo_path, registry, build_result=None, build_log=Non
         "languages": languages, "symbols": symbols, "imports": imports, "manifests": manifest_facts,
         "tests": {"files": test_files, "total": sum(t["count"] for t in test_files)},
         "top_file": top_file, "decisions": decisions, "roadmap": roadmap, "injection": injection,
-        "lang_evidence": lang_evidence, "third_party": third_party, "marker_files": marker_files, "doc_tokens": doc_tokens, "build": build, "history": history, "blame": blame, "skipped": skipped,
+        "lang_evidence": lang_evidence, "third_party": third_party, "marker_files": marker_files, "doc_tokens": doc_tokens, "doc_sentences": doc_sentences, "build": build, "history": history, "blame": blame, "skipped": skipped,
         "budget_hits": budget.codes(),
     }
 
@@ -612,3 +614,22 @@ def _doc_tokens(files, file_lines):
         for text in langs.decode_lines(lines):
             seen.update(textnorm.match_tokens(text[:config.get("LINE_LENGTH_CAP")]))
     return sorted(seen)[:6000]
+
+
+def _doc_sentences(files, file_lines):
+    """The README and other markdown or text sentences (at most 120, each at most 300 characters, code fences removed). The semantic
+    Judges compare an answer with them: an answer that only restates the documentation shows reading, not authorship."""
+    out = []
+    for f in files:
+        lines = file_lines.get(f["path"])
+        if lines is None or f["vendored"] or f["lang"] not in ("markdown", "text"):
+            continue
+        text = chr(10).join(t[:config.get("LINE_LENGTH_CAP")] for t in langs.decode_lines(lines))
+        text = re.sub(r"```.*?```", " ", text, flags=re.S)
+        text = re.sub(r"`", "", text)
+        for _a, _b, sentence in textnorm.sentences(text, cap=300):
+            if len(sentence.split()) >= 4:
+                out.append(sentence.strip()[:300])
+            if len(out) >= 120:
+                return out
+    return out

@@ -1,0 +1,5 @@
+# Gate 6 Judge dependencies (CPU). torch is installed from the PyTorch CPU index in the Dockerfile.
+numpy==2.2.3
+transformers==5.17.0
+huggingface_hub==1.31.0
+llama-cpp-python==0.3.38

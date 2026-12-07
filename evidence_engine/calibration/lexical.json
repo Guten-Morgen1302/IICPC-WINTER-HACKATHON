@@ -9,16 +9,16 @@
    "non_genuine": 0
   },
   "absent|low": {
-   "genuine": 16,
-   "non_genuine": 28
+   "genuine": 47,
+   "non_genuine": 39
   },
   "absent|medium": {
-   "genuine": 6,
-   "non_genuine": 173
+   "genuine": 29,
+   "non_genuine": 196
   },
   "contradicts|high": {
    "genuine": 0,
-   "non_genuine": 0
+   "non_genuine": 2
   },
   "contradicts|low": {
    "genuine": 0,
@@ -30,49 +30,50 @@
   },
   "off_topic|high": {
    "genuine": 0,
-   "non_genuine": 12
+   "non_genuine": 22
   },
   "off_topic|low": {
    "genuine": 0,
    "non_genuine": 0
   },
   "off_topic|medium": {
-   "genuine": 0,
-   "non_genuine": 16
+   "genuine": 2,
+   "non_genuine": 34
   },
   "supports|high": {
-   "genuine": 62,
-   "non_genuine": 1
+   "genuine": 69,
+   "non_genuine": 4
   },
   "supports|low": {
-   "genuine": 23,
+   "genuine": 28,
    "non_genuine": 8
   },
   "supports|medium": {
-   "genuine": 35,
-   "non_genuine": 2
+   "genuine": 43,
+   "non_genuine": 6
   }
  },
- "input_hash": "3b6481711435d740",
+ "input_hash": "ec0a7c550a11d1b2",
  "judge": "lexical-1",
- "label": "all calibration candidates",
+ "label": "all calibration candidates, all slices",
  "labels": {
-  "genuine": 142,
-  "non_genuine": 240
+  "genuine": 218,
+  "non_genuine": 311
  },
  "notes": [
-  "contradicts has 0 observation(s) in total (no persona produces it): the declared default values are kept, NOT calibrated",
+  "contradicts has 2 observation(s) in total (no persona produces it): the declared default values are kept, NOT calibrated",
   "absent|high has 0 observation(s): backed off to the pooled absent value",
   "off_topic|low has 0 observation(s): backed off to the pooled off_topic value",
-  "absent|medium fitted -2.721, sanity rule set it to -0.500",
-  "absent|high fitted -1.659, sanity rule set it to -0.500",
-  "off_topic|low fitted -2.854, sanity rule set it to -0.500",
-  "off_topic|medium fitted -2.341, sanity rule set it to -0.500",
-  "off_topic|high fitted -2.072, sanity rule set it to -0.500"
+  "absent|low fitted 0.522, sanity rule set it to 0.000",
+  "absent|medium fitted -1.542, sanity rule set it to -0.500",
+  "absent|high fitted -0.770, sanity rule set it to -0.500",
+  "off_topic|low fitted -2.595, sanity rule set it to -0.500",
+  "off_topic|medium fitted -2.117, sanity rule set it to -0.500",
+  "off_topic|high fitted -2.796, sanity rule set it to -0.500"
  ],
  "table": {
   "absent|high": -0.5,
-  "absent|low": -0.0416,
+  "absent|low": 0.0,
   "absent|medium": -0.5,
   "contradicts|high": -1.2,
   "contradicts|low": -0.4,
@@ -80,9 +81,10 @@
   "off_topic|high": -0.5,
   "off_topic|low": -0.5,
   "off_topic|medium": -0.5,
-  "supports|high": 3.9425,
-  "supports|low": 1.4733,
-  "supports|medium": 2.9774
+  "supports|high": 2.9786,
+  "supports|low": 1.5096,
+  "supports|medium": 2.1779
  },
- "version": 1
+ "version": 1,
+ "weights_hash": "e0442537985b000b"
 }

@@ -117,6 +117,16 @@ def load_llr(path):
     return data["input_hash"]
 
 
+def load_judge_table(name):
+    """Load the LLR table calibrated for the Judge `name` (calibration/<name>.json) when that file exists; returns True if it did.
+    Each Judge arm has its own table: the cells mean different things for a lexical and a semantic Judge."""
+    path = os.path.join(os.path.dirname(CALIBRATION_FILE), "%s.json" % name)
+    if not os.path.exists(path):
+        return False
+    load_llr(path)
+    return True
+
+
 RELATIONS = ("supports", "contradicts", "absent", "off_topic")
 BUCKETS = ("low", "medium", "high")
 LLR_DEFAULTS = dict(LLR_TABLE)   # the declared defaults; a calibration run keeps them for relations it has no data for

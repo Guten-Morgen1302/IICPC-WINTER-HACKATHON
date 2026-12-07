@@ -47,7 +47,7 @@ def readme_of(path):
     return done.stdout.decode("utf-8", "replace")
 
 
-def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", max_questions=10):
+def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", max_questions=10, judge=None):
     cand_dir = os.path.join(ROOT, "starter-kit", "candidates", "candidate_" + cand)
     folder = tempfile.mkdtemp(prefix="bm-", dir=work)
     resume_path, repos, jd_path, builds = show_brief.load(cand_dir, folder)
@@ -71,7 +71,7 @@ def run_interview(cand, persona_name, variant, work, deep=True, mode="ai_only", 
     config.DEFAULTS["DEEP_PROBES"] = (1 if deep else 0, old[1])
     try:
         began = time.monotonic()
-        engine, _brief = start_engine(params)
+        engine, _brief = start_engine(params, judge)
         start_s = time.monotonic() - began
     finally:
         config.DEFAULTS["DEEP_PROBES"] = old
@@ -192,6 +192,7 @@ def main(argv):
     ap.add_argument("--deep", type=int, default=1)
     ap.add_argument("--defaults", action="store_true", help="use the declared default LLR table instead of the calibrated one")
     ap.add_argument("--out")
+    ap.add_argument("--judge", default="lexical")
     ap.add_argument("--variants", default="plain,squash,claimswap")
     args = ap.parse_args(argv[1:])
     if args.llr:
@@ -201,17 +202,24 @@ def main(argv):
         config.LLR_TABLE.update(config.LLR_DEFAULTS)
         config.LLR_SOURCE = "declared default table (not calibrated)"
     work = tempfile.mkdtemp(prefix="bench-")
+    from evidence_engine import judge as judgemod
+    base_judge, jcodes = judgemod.get_judge(args.judge)
+    if base_judge.name != args.judge:
+        sys.exit("judge %s unavailable: %s" % (args.judge, jcodes))
+    shared = judgemod.SafeJudge(base_judge)
+    if not args.folds and not args.llr and not args.defaults:
+        config.load_judge_table(base_judge.name)
     results = []
     for cand, persona, variant in plan(args.variants.split(",")):
         if args.folds:
             config.load_llr(os.path.join(args.folds, "fold-without-%s.json" % cand))
-        results.append(run_interview(cand, persona, variant, work, deep=bool(args.deep)))
+        results.append(run_interview(cand, persona, variant, work, deep=bool(args.deep), judge=shared))
     print_report(results)
     m = metrics(results)
     print(json.dumps(m, indent=1, sort_keys=True))
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:
-            json.dump({"llr_source": config.LLR_SOURCE, "deep": args.deep, "results": results, "metrics": m}, handle, indent=1, sort_keys=True)
+            json.dump({"judge": args.judge, "llr_source": config.LLR_SOURCE, "deep": args.deep, "results": results, "metrics": m}, handle, indent=1, sort_keys=True)
     return results, m
 
 
