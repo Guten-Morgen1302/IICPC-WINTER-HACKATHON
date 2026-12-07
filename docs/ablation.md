@@ -128,9 +128,15 @@ Rule: keep a fix only if it improves the 01 to 03 metrics with 0 false Not Autho
 
 The weak slices (off-script 9/44, contradiction 7/27 credited) are unchanged and remain the main open weakness.
 
-## Known limitation of `rank()` (Gate 7)
+## `rank()` job fit (Gate 7, revised)
 
-Job-fit probes are generated only for JD requirements that the resume matches. For the three calibration candidates under the starter JD none exist, so every
-report has `job_fit` level null and `rank()` orders by verdict, then project counts, then candidate id. Authors therefore tie on fit and are separated only by
-that content-free rule. The ranking is deterministic and never uses fluency or length, but it does not yet separate equally verified Authors by JD fit.
-An attempt to ask job-fit probes after authorship was decided had no effect (no such probes exist) and was reverted.
+Why job fit was 0/40: the report's `job_fit` levels are set only by interview probes aimed at JD requirements, and those probes exist only for requirements
+the resume text matches. The starter JD's requirements are generic (programming, testing, ...), the interview ended once authorship was decided, and none
+were asked, so every `job_fit` level was null. (Not a literal-string problem in `rank()`; it reads the report only.)
+
+`rank()` now orders by: verdict tier, then the sum of the verified rubric levels (ownership, understanding, design_reasoning, job_fit; each needs cited
+evidence), then evidence-backed JD fit, then Author project count, then candidate id. A requirement with no level of its own is backed only when the
+report's own cited evidence supports it (a cited test file for Testing, a cited commit plus ownership for Version control, a cited storage- or HTTP-named
+code path for those requirements); the reason line says "derived" and names the source. Answer wording is never read. Demo (`eval/rank_demo.py`): 03 (rubric 12/16, fit 36/40),
+01 (9/16, 24/40), 02 (9/16, 18/40), then the two Inconclusive candidates, flagged uncertain. Caveat: the rubric levels come from the interview's own persona answers,
+so this separation inherits the corpus's circularity; derived fit is a proxy, not a measured requirement probe.

@@ -286,3 +286,44 @@ def test_zero_hallucination_every_quote_is_real_every_citation_resolves_and_the_
                 assert quote in resume
             checked += 1
     assert checked > 20
+
+
+
+def _rep(verdict, levels, paths=(), commit=False):
+    def ev():
+        out = [{"type": "answer", "turn": 1, "quote": "q"}]
+        out += [{"type": "code", "repo": "r", "path": p, "start_line": 1, "end_line": 2} for p in paths]
+        return out + ([{"type": "commit", "repo": "r", "commit": "a" * 40}] if commit else [])
+    skills = {a: {"level": levels.get(a), "evidence": ev() if levels.get(a) else []} for a in ("ownership", "understanding", "design_reasoning", "job_fit")}
+    reqs = ["Programming: x", "Testing: x", "Design reasoning: x", "Version control: x"]
+    return {"verdict": verdict, "projects": [{"name": "p", "verdict": verdict}], "skills": skills,
+            "job_fit": [{"requirement": r, "level": None, "evidence": [{"type": "job_description", "quote": r}]} for r in reqs]}
+
+
+def _jd(tmp_path):
+    jd = tmp_path / "jd.md"
+    jd.write_text("## Requirements\nMust\n- Programming: x\n- Testing: x\n- Design reasoning: x\n- Version control: x\n", encoding="utf-8")
+    return {"path": str(jd)}
+
+
+def test_authors_are_separated_by_verified_rubric_then_derived_fit_not_by_id(tmp_path):
+    weak = _rep("Author", {"ownership": 2, "understanding": 2, "design_reasoning": 2}, ["a.py"], True)
+    strong = _rep("Author", {"ownership": 4, "understanding": 4, "design_reasoning": 4}, ["a.py", "tests/test_a.py"], True)
+    more_fit = _rep("Author", {"ownership": 2, "understanding": 2, "design_reasoning": 2}, ["a.py", "tests/test_a.py"], True)
+    out = rankmod.rank(_jd(tmp_path), [{"candidate": "a", "report": weak}, {"candidate": "b", "report": strong}, {"candidate": "c", "report": more_fit}])
+    assert [r["candidate"] for r in out["ranking"]] == ["b", "c", "a"]
+    assert "derived from cited evidence" in out["ranking"][0]["reason"] and "job fit 16/16" in out["ranking"][0]["reason"]
+
+
+def test_derived_fit_reads_cited_paths_not_answer_wording(tmp_path):
+    plain = _rep("Author", {"understanding": 3, "ownership": 3}, ["a.py", "tests/test_a.py"], True)
+    fluent = _rep("Author", {"understanding": 3, "ownership": 3}, ["a.py", "tests/test_a.py"], True)
+    fluent["skills"]["understanding"]["evidence"][0]["quote"] = "I wrote extensive automated tests with pytest covering every module. " * 5
+    a, b = (rankmod.rank(_jd(tmp_path), [{"candidate": "x", "report": r}])["ranking"][0]["reason"] for r in (plain, fluent))
+    assert a == b
+
+
+def test_inconclusive_ordering_is_flagged_uncertain():
+    reports = [{"candidate": c, "report": _rep("Inconclusive", {})} for c in ("x", "y")]
+    for r in rankmod.rank({"path": ""}, reports)["ranking"]:
+        assert "uncertain" in r["reason"]

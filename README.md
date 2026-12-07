@@ -24,7 +24,7 @@ On Windows use WSL; the Docker shim translates paths so no Docker Desktop settin
 scripts/gate.sh 1      # preflight, build, smoke, 6 candidates x 2 modes, rank, repro; tags submission:gate1
 scripts/test-in-docker.sh   # the same pytest suite inside the pinned Python 3.11 + Debian git image
 scripts/smoke.sh       # warm check on the built image, no rebuild: PASS smoke: 7 replies match expected.jsonl
-python -m pytest tests -q   # protocol, envelope, wrapper, coverage matrix, fact base, fuzz, limits (174 tests)
+python -m pytest tests -q   # protocol, envelope, wrapper, coverage matrix, fact base, fuzz, limits (177 tests)
 python eval/dump_facts.py PATH [--summary]   # dump the fact base and registry of one repo or .bundle
 ```
 
