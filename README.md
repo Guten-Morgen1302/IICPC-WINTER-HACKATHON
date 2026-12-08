@@ -48,6 +48,7 @@ Measured on the dev machine (Docker Desktop, WSL2): image build with the model d
   `errors.py` (stable codes), `judge*.py` and `models.py` (pluggable Judge, encoder), `sprt.py`, `interview.py`, `rank.py`, `gitio.py` (read-only git in a sanitized git dir: no repo config, hooks or attributes can run; timeouts and output caps), `ingest.py` (resume and JD parsing).
 - `scripts/`: `gate.sh`, `smoke.sh`, `repro-all.sh`, `test-in-docker.sh`, `wsl-native.sh`, `wsl-docker-shim.sh`. `docs/signals.md` lists every declared signal; `docs/interview.md` explains probes, planner, Judge and verdict rules.
 - `tests/`: pytest suite and the smoke fixture. `docs/`: [ablation](docs/ablation.md), [calibration](docs/calibration.md), [protocol](docs/protocol.md), [error codes](docs/errors.md).
+- `bonus_sourcing/`: the separate JD-to-candidate sourcing pipeline (GitHub API, offline tests, sample run); `eval/colab_llm_ablation.ipynb`: one-click Colab T4 notebook for the missing `JUDGE=llm` ablation row.
 - `starter-kit/`: the organisers' harness and sample candidates (unmodified).
 
 No network at run time; the encoder weights and packages are pinned exactly (`scripts/model_hashes.json`, `requirements-models.txt`) and baked into the image.

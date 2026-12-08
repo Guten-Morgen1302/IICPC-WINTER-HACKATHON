@@ -2,6 +2,8 @@
 
 PS3 "AI Interviewer", IICPC Winter Hackathon 2026. One participant. Everything below is either a public claim (marked as such), a result measured in this repository (with the file it comes from), or a stated limit.
 
+**Length note (limit 2,500 words, hard limit 5,000):** this file is longer than 2,500 words because the problem statement asks for the field survey, what each system does well and where it fails, and the methods studied, and I kept the threat-model table and the list of benchmark limits in full instead of summarising them. Tables carry most of the words.
+
 ## 1. Prior art
 
 ### 1.1 Commercial AI interviewers: what the vendors say about themselves
@@ -15,14 +17,13 @@ Source for this section: public help-centre articles, product pages and one pape
 | CoderPad (Qualify, Interview, Benchmark AI) | One-way video pre-screen scored against team criteria; live IDE with playback of edits and paste events; Benchmark AI applies a rubric. | Whether it has an autonomous follow-up interviewer; no technical documentation was read. |
 | HireVue AI Interviewer | Script from a job description; AI follow-ups; "Every score ties back to evidence from the interview and your competency rubric"; lists fairness audits, "script locks, version history, audit-logs" and an "LLM reliability audit". | The model, what "output stability" is measured as, repeatability of a score. |
 | Mercor | AI interview of about 20 minutes on camera, questions from the résumé and job description; matching also uses public profile data such as GitHub; forbids candidates from using LLMs to compose answers. | The model, the rubric, how a score is computed, any fairness or reproducibility claim. |
-| micro1 (Zara) | arXiv 2507.02869, abstract only: a GPT-4o based system for practice interviews, conversational assessments and feedback, with retrieval-augmented answers to candidate questions. | Anything beyond the abstract and micro1's summary page: how scores are produced or validated, any bias or repeatability result. The paper is about candidate feedback, not about judging authorship. |
 
-Not read: the full Zara paper, HackerRank's "Create an AI Interviewer" and AI add-on pages, HireVue's explainability statement, the Mercor glossary page. hackerrank.com and mercor.com block the headless browser used for reading; the help centres were the source.
+Not read: HackerRank's "Create an AI Interviewer" and AI add-on pages, HireVue's explainability statement, the Mercor glossary page. hackerrank.com and mercor.com block the headless browser used for reading; the help centres and docs were the source. micro1's Zara system (a GPT-4o candidate-feedback product) was left out: I read only its paper abstract, and nothing in this document depends on it.
 
 What I take from this, as my own reading and not as vendor claims:
 
 1. Evidence in these products means transcript references and recordings. None of the pages I read ties a score to a commit or a line of code, and none claims a reproducible score. The Evidence ID Registry (every cited fact resolves to a line range, a full commit id or a verbatim log quote) and the deterministic scoring core are this project's answer to exactly those two gaps.
-2. Every interviewer model named on the pages I read is a hosted LLM (Claude, OpenAI, GPT-4o). PS3 forbids hosted LLM APIs, so a local judge behind a typed interface is both a constraint and the differentiator.
+2. HackerRank's own help page names hosted models for its agents (Anthropic Claude and OpenAI). The other pages I read name no model at all. PS3 forbids hosted LLM APIs, so a local judge behind a typed interface is both a constraint and the differentiator.
 3. The vendors say a human decides. A verdict of Author or Not Author is a stronger claim than any of them make, which is the reason this design makes the two errors unequal (section 1.3).
 4. Proctoring (webcam, screen, extra monitor) is out of scope: the harness gives text answers only.
 
@@ -31,14 +32,12 @@ What I take from this, as my own reading and not as vendor claims:
 Only titles, abstracts and metadata were read; full texts were not, so nothing below goes beyond them.
 
 - Source-code authorship attribution does not transfer to coursework: a CodeBERT model scores 92.6% top-1 on 10 competition authors and 0.2% top-1 on a 690-author coursework set (arXiv 2608.00227, abstract). This is the reason the engine does not use stylometry as an ownership signal.
-- Work in programming education asks whether process features visible in a repository (history, edits) add information beyond the final code (arXiv 2607.07400, abstract). The engine uses history and process forensics (commit shape, claimed vs observed duration, blame share), not style.
-- Detecting commits written by AI agents without authorship signatures is an open problem (arXiv 2610.36229, title and date only). The engine therefore does not claim to detect AI-written code.
 - LLM-led, rubric-based interviews for hiring exist (arXiv 2603.01775, abstract). That is the generative approach this project deliberately keeps off the judgment path.
-- Small open-source projects that check résumé claims against code exist (skillguard, Trace, DevContext.AI and others found by GitHub search). They are low-star and the claim-versus-code idea is not unique, so the differentiators claimed here are narrower: a deterministic evidence engine, a stopping rule with stated error rates, a persona benchmark, and measured reproducibility.
+- Small open-source projects that check résumé claims against code exist (skillguard and Trace, whose READMEs I read; both are low-star). They are low-star and the claim-versus-code idea is not unique, so the differentiators claimed here are narrower: a deterministic evidence engine, a stopping rule with stated error rates, a persona benchmark, and measured reproducibility.
 
 ### 1.3 Sequential testing (Wald)
 
-The interview is a sequential hypothesis test (Wald, "Sequential Tests of Statistical Hypotheses", Annals of Mathematical Statistics, 1945, DOI 10.1214/aoms/1177731118). Each scored answer adds a log-likelihood ratio; the test stops when the running sum crosses a boundary or the question budget ends. With alpha = P(accept Author | not an author) = 0.15 and beta = P(accept Not Author | author) = 0.02, Wald's boundaries are A = ln((1 - beta) / alpha) = 1.877 and B = ln(beta / (1 - alpha)) = -3.750. The costly error (accusing a genuine author) gets the small bound on purpose. Sequential classification testing in education (Spray, 1993; Lin and Spray, 2000; Chang, 2004; Hu and Shih, 2025) was found as metadata only; none of those papers was read in full, and none is relied on for a result here.
+The interview is a sequential hypothesis test (Wald, "Sequential Tests of Statistical Hypotheses", Annals of Mathematical Statistics, 1945, DOI 10.1214/aoms/1177731118). Each scored answer adds a log-likelihood ratio; the test stops when the running sum crosses a boundary or the question budget ends. With alpha = P(accept Author | not an author) = 0.15 and beta = P(accept Not Author | author) = 0.02, Wald's boundaries are A = ln((1 - beta) / alpha) = 1.877 and B = ln(beta / (1 - alpha)) = -3.750. The costly error (accusing a genuine author) gets the small bound on purpose. I cite Wald only for the standard boundaries; I re-derived them and checked them by simulation below, and I do not rely on any other paper for a result.
 
 Two facts about my own use of it, both in `docs/designs/ps3-evidence-engine.md`:
 
@@ -113,8 +112,18 @@ State plainly, because the benchmark is easy to over-read:
 3. Contradiction detection is the unsolved slice. The deterministic fact-based check flags 2 of 27 liars with 0 of 218 false flags; a confident liar reuses the right words and 7 of 27 are credited as supports.
 4. Off-script questions are weak for every judge (9 of 44 for the encoder), mostly because the ad-hoc anchors are built from identifiers in the code, which a terse author seldom writes.
 
-## 5. Sources and how to read them
+## 5. Bonus pipeline: services, their Terms, and how a candidate is verified
+
+Code in `bonus_sourcing/` (separate from the interviews and from the offline image). Terms and limits below were read from GitHub's own pages on 2026-12-08.
+
+- **Service used:** the official GitHub REST API (`api.github.com`), public data only: repository search, user and repository listings, contributor counts and file trees. Public `git clone` over https is used only with `--bundles`, to package a candidate's repositories for the offline engine. No other service is queried. LinkedIn and other social sites are not used: I did not read their terms and did not scrape them.
+- **What GitHub's terms say that matters here.** Terms of Service section H: abuse or excessively frequent API requests can suspend access, and the API may not be used "for spamming purposes, including for the purposes of selling GitHub users' personal information, such as to recruiters, headhunters, and job boards". Acceptable Use Policies section 7 repeats this for any collected data ("unsolicited emails", "selling personal information"), and section 8 says personal data may only be used for the purpose the user authorised and that "do not contact" requests must be honoured. Rate limits: 60 requests an hour unauthenticated (5,000 with a token), search 10 a minute unauthenticated (30 with a token), no more than 100 concurrent requests, and on a 403 or 429 you must stop until the reset or `retry-after`.
+- **What the pipeline does about it.** It collects no email, name, bio or contact detail, sends no message and has no outreach step: its output is a list of public profile and repository links for a human to review. It reads a deny-list file of handles to skip. It is sequential, spaced (6.5 s between searches unauthenticated), capped at a hard call budget (45 by default), caches responses, and stops at the first 403 or 429 instead of retrying. A token is read only from the `GITHUB_TOKEN` environment variable, never printed or saved. `--redact` replaces handles with hashes. This is a research prototype; a real recruiting deployment would need its own review of section 7 with a lawyer, which I have not done.
+- **Vague job descriptions are refused,** with the reason, when no requirement list is found or fewer than two requirements name a skill or language that public code can show.
+- **How a candidate is verified (evidence, not a keyword match).** Each requirement is checked against the candidate's own non-fork repositories: the owner's share of commits (contributors endpoint), the number of source and test files (file tree), the language and keywords in names and paths. A requirement counts only with a cited repository and a stated detail. Requirements that code cannot show (design reasoning) are passed on as questions for the interview, where the offline engine checks authorship and understanding. Weak points: commit share is not authorship, only two repositories per person are checked, and the search is a keyword search that can miss good candidates.
+
+## 6. Sources and how to read them
 
 - Vendor claims: help-centre and product pages read 2026-12-02 (see `docs/research/commercial-ai-interviewers.md` for exact quotes, URLs and what could not be read). Treated as public claims, not as verified behaviour.
-- Papers: abstract or metadata only (arXiv 2507.02869, 2608.00227, 2607.07400, 2610.36229, 2603.01775; Wald 1945 and the four classification-testing papers by DOI). No paper was read in full.
+- Papers: abstract only for arXiv 2608.00227 and 2603.01775; Wald (1945) is cited for the standard SPRT boundaries, which I re-derived and checked by simulation. No paper was read in full.
 - Measured numbers: `docs/calibration.md`, `docs/ablation.md`, `docs/performance.md`, `docs/signals.md`, and the tests named above. Reproduction commands are in those files.

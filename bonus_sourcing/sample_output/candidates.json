@@ -1,0 +1,332 @@
+{
+  "jd_sha256_16": "cbc43846a2a82af1",
+  "status": "ok",
+  "reason": "",
+  "must_have": [
+    "Programming: you have written a complete program or service on your own, in any language, organised in more than one file.",
+    "Testing: you write automated tests for your own code and can say what they cover and what they do not.",
+    "Design reasoning: you can explain why your project is built the way it is and what you would change under a new constraint.",
+    "Version control: you use Git with small, meaningful commits and can explain the history of your own project."
+  ],
+  "nice_to_have": [
+    "Experience with storing data: files, a database, or a storage format you designed yourself.",
+    "Experience with an HTTP API, as its author or as its user."
+  ],
+  "unverifiable": [],
+  "languages": [],
+  "queries": [
+    "database storage in:readme,description fork:false size:>50 stars:<200 pushed:>2025-12-08",
+    "http api in:readme,description fork:false size:>50 stars:<200 pushed:>2025-12-08"
+  ],
+  "candidates": [
+    {
+      "login": "hemi1986",
+      "profile_url": "https://github.com/hemi1986",
+      "public_repos": 12,
+      "account_created": "2015-03-08",
+      "score": 1.0,
+      "verified": [
+        {
+          "requirement": "Programming: you have written a complete program or service on your own, in any language, organised in more than one file.",
+          "skill": "programming",
+          "repo": "hemi1986/kataster",
+          "url": "https://github.com/hemi1986/kataster",
+          "detail": "92 source files, owner wrote 38 of 42 commits",
+          "api": [
+            "/repos/hemi1986/kataster/contributors",
+            "/repos/hemi1986/kataster/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Testing: you write automated tests for your own code and can say what they cover and what they do not.",
+          "skill": "testing",
+          "repo": "hemi1986/kataster",
+          "url": "https://github.com/hemi1986/kataster",
+          "detail": "53 test files (e.g. .claude/skills/tdd/tests.md), owner wrote 38 of 42 commits",
+          "api": [
+            "/repos/hemi1986/kataster/contributors",
+            "/repos/hemi1986/kataster/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Version control: you use Git with small, meaningful commits and can explain the history of your own project.",
+          "skill": "version_control",
+          "repo": "hemi1986/kataster",
+          "url": "https://github.com/hemi1986/kataster",
+          "detail": "owner wrote 38 commits",
+          "api": [
+            "/repos/hemi1986/kataster/contributors",
+            "/repos/hemi1986/kataster/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with storing data: files, a database, or a storage format you designed yourself.",
+          "skill": "storage",
+          "repo": "hemi1986/kataster",
+          "url": "https://github.com/hemi1986/kataster",
+          "detail": "keyword 'sql' in the repository name, description, topics or file paths; owner wrote 38 of 42 commits",
+          "api": [
+            "/repos/hemi1986/kataster/contributors",
+            "/repos/hemi1986/kataster/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with an HTTP API, as its author or as its user.",
+          "skill": "http_api",
+          "repo": "hemi1986/coreslopper",
+          "url": "https://github.com/hemi1986/coreslopper",
+          "detail": "keyword 'http' in the repository name, description, topics or file paths; owner wrote 203 of 231 commits",
+          "api": [
+            "/repos/hemi1986/coreslopper/contributors",
+            "/repos/hemi1986/coreslopper/git/trees/main"
+          ]
+        }
+      ],
+      "unverified": [],
+      "to_probe_in_interview": [
+        "Design reasoning: you can explain why your project is built the way it is and what you would change under a new constraint."
+      ],
+      "repos_checked": [
+        "hemi1986/kataster",
+        "hemi1986/coreslopper"
+      ],
+      "repos_meta": {
+        "hemi1986/kataster": {
+          "description": "An agent workflow for domain-driven discovery and delivery.",
+          "language": "TypeScript",
+          "size": 1876,
+          "html_url": "https://github.com/hemi1986/kataster"
+        },
+        "hemi1986/coreslopper": {
+          "description": "AI Workflow for Slopcore Content",
+          "language": "TypeScript",
+          "size": 12023,
+          "html_url": "https://github.com/hemi1986/coreslopper"
+        }
+      },
+      "caveats": [
+        "Owner share counts commits, not lines; it is a weak sign of authorship, not proof.",
+        "Only 2 of 9 public repositories were checked."
+      ],
+      "recommendation": "worth_a_human_look",
+      "rank": 1
+    },
+    {
+      "login": "hil6626",
+      "profile_url": "https://github.com/hil6626",
+      "public_repos": 10,
+      "account_created": "2025-03-03",
+      "score": 0.75,
+      "verified": [
+        {
+          "requirement": "Programming: you have written a complete program or service on your own, in any language, organised in more than one file.",
+          "skill": "programming",
+          "repo": "hil6626/YHWZ",
+          "url": "https://github.com/hil6626/YHWZ",
+          "detail": "19 source files, owner wrote 4 of 4 commits",
+          "api": [
+            "/repos/hil6626/YHWZ/contributors",
+            "/repos/hil6626/YHWZ/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Testing: you write automated tests for your own code and can say what they cover and what they do not.",
+          "skill": "testing",
+          "repo": "hil6626/YHWZ",
+          "url": "https://github.com/hil6626/YHWZ",
+          "detail": "2 test files (e.g. scripts/activation-round-test.js), owner wrote 4 of 4 commits",
+          "api": [
+            "/repos/hil6626/YHWZ/contributors",
+            "/repos/hil6626/YHWZ/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with storing data: files, a database, or a storage format you designed yourself.",
+          "skill": "storage",
+          "repo": "hil6626/YHWZ",
+          "url": "https://github.com/hil6626/YHWZ",
+          "detail": "keyword 'db' in the repository name, description, topics or file paths; owner wrote 4 of 4 commits",
+          "api": [
+            "/repos/hil6626/YHWZ/contributors",
+            "/repos/hil6626/YHWZ/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with an HTTP API, as its author or as its user.",
+          "skill": "http_api",
+          "repo": "hil6626/YHWZ",
+          "url": "https://github.com/hil6626/YHWZ",
+          "detail": "keyword 'api' in the repository name, description, topics or file paths; owner wrote 4 of 4 commits",
+          "api": [
+            "/repos/hil6626/YHWZ/contributors",
+            "/repos/hil6626/YHWZ/git/trees/main"
+          ]
+        }
+      ],
+      "unverified": [
+        "Version control: you use Git with small, meaningful commits and can explain the history of your own project."
+      ],
+      "to_probe_in_interview": [
+        "Design reasoning: you can explain why your project is built the way it is and what you would change under a new constraint."
+      ],
+      "repos_checked": [
+        "hil6626/YHWZ",
+        "hil6626/AR"
+      ],
+      "repos_meta": {
+        "hil6626/YHWZ": {
+          "description": null,
+          "language": "JavaScript",
+          "size": 23176,
+          "html_url": "https://github.com/hil6626/YHWZ"
+        },
+        "hil6626/AR": {
+          "description": null,
+          "language": "Python",
+          "size": 54,
+          "html_url": "https://github.com/hil6626/AR"
+        }
+      },
+      "caveats": [
+        "Owner share counts commits, not lines; it is a weak sign of authorship, not proof.",
+        "Only 2 of 8 public repositories were checked."
+      ],
+      "recommendation": "worth_a_human_look",
+      "rank": 2
+    },
+    {
+      "login": "JACKYCHU5200321",
+      "profile_url": "https://github.com/JACKYCHU5200321",
+      "public_repos": 6,
+      "account_created": "2020-01-13",
+      "score": 0.75,
+      "verified": [
+        {
+          "requirement": "Programming: you have written a complete program or service on your own, in any language, organised in more than one file.",
+          "skill": "programming",
+          "repo": "JACKYCHU5200321/task-progress-board",
+          "url": "https://github.com/JACKYCHU5200321/task-progress-board",
+          "detail": "17 source files, owner wrote 3 of 3 commits",
+          "api": [
+            "/repos/JACKYCHU5200321/task-progress-board/contributors",
+            "/repos/JACKYCHU5200321/task-progress-board/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Testing: you write automated tests for your own code and can say what they cover and what they do not.",
+          "skill": "testing",
+          "repo": "JACKYCHU5200321/task-progress-board",
+          "url": "https://github.com/JACKYCHU5200321/task-progress-board",
+          "detail": "1 test files (e.g. backend/src/test/java/com/example/backend/BackendApplicationTests.java), owner wrote 3 of 3 commits",
+          "api": [
+            "/repos/JACKYCHU5200321/task-progress-board/contributors",
+            "/repos/JACKYCHU5200321/task-progress-board/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with storing data: files, a database, or a storage format you designed yourself.",
+          "skill": "storage",
+          "repo": "JACKYCHU5200321/task-progress-board",
+          "url": "https://github.com/JACKYCHU5200321/task-progress-board",
+          "detail": "keyword 'json' in the repository name, description, topics or file paths; owner wrote 3 of 3 commits",
+          "api": [
+            "/repos/JACKYCHU5200321/task-progress-board/contributors",
+            "/repos/JACKYCHU5200321/task-progress-board/git/trees/main"
+          ]
+        },
+        {
+          "requirement": "Experience with an HTTP API, as its author or as its user.",
+          "skill": "http_api",
+          "repo": "JACKYCHU5200321/Obsidian-GraphAgent",
+          "url": "https://github.com/JACKYCHU5200321/Obsidian-GraphAgent",
+          "detail": "keyword 'api' in the repository name, description, topics or file paths; owner wrote 6 of 6 commits",
+          "api": [
+            "/repos/JACKYCHU5200321/Obsidian-GraphAgent/contributors",
+            "/repos/JACKYCHU5200321/Obsidian-GraphAgent/git/trees/main"
+          ]
+        }
+      ],
+      "unverified": [
+        "Version control: you use Git with small, meaningful commits and can explain the history of your own project."
+      ],
+      "to_probe_in_interview": [
+        "Design reasoning: you can explain why your project is built the way it is and what you would change under a new constraint."
+      ],
+      "repos_checked": [
+        "JACKYCHU5200321/task-progress-board",
+        "JACKYCHU5200321/Obsidian-GraphAgent"
+      ],
+      "repos_meta": {
+        "JACKYCHU5200321/task-progress-board": {
+          "description": null,
+          "language": "JavaScript",
+          "size": 53,
+          "html_url": "https://github.com/JACKYCHU5200321/task-progress-board"
+        },
+        "JACKYCHU5200321/Obsidian-GraphAgent": {
+          "description": null,
+          "language": "Python",
+          "size": 258,
+          "html_url": "https://github.com/JACKYCHU5200321/Obsidian-GraphAgent"
+        }
+      },
+      "caveats": [
+        "Owner share counts commits, not lines; it is a weak sign of authorship, not proof.",
+        "Only 2 of 6 public repositories were checked."
+      ],
+      "recommendation": "worth_a_human_look",
+      "rank": 3
+    },
+    {
+      "login": "globalimagess",
+      "profile_url": "https://github.com/globalimagess",
+      "public_repos": 1,
+      "account_created": "2024-09-19",
+      "score": 0.25,
+      "verified": [
+        {
+          "requirement": "Version control: you use Git with small, meaningful commits and can explain the history of your own project.",
+          "skill": "version_control",
+          "repo": "globalimagess/nvperp",
+          "url": "https://github.com/globalimagess/nvperp",
+          "detail": "owner wrote 1084727 commits",
+          "api": [
+            "/repos/globalimagess/nvperp/contributors",
+            "/repos/globalimagess/nvperp/git/trees/main"
+          ]
+        }
+      ],
+      "unverified": [
+        "Programming: you have written a complete program or service on your own, in any language, organised in more than one file.",
+        "Testing: you write automated tests for your own code and can say what they cover and what they do not.",
+        "Experience with storing data: files, a database, or a storage format you designed yourself.",
+        "Experience with an HTTP API, as its author or as its user."
+      ],
+      "to_probe_in_interview": [
+        "Design reasoning: you can explain why your project is built the way it is and what you would change under a new constraint."
+      ],
+      "repos_checked": [
+        "globalimagess/nvperp"
+      ],
+      "repos_meta": {
+        "globalimagess/nvperp": {
+          "description": null,
+          "language": null,
+          "size": 11940628,
+          "html_url": "https://github.com/globalimagess/nvperp"
+        }
+      },
+      "caveats": [
+        "Owner share counts commits, not lines; it is a weak sign of authorship, not proof.",
+        "Only 1 of 1 public repositories were checked."
+      ],
+      "recommendation": "weak_match",
+      "rank": 4
+    }
+  ],
+  "notes": [],
+  "api_calls": 0,
+  "cache_hits": 24,
+  "last_rate_limit_headers": {},
+  "authenticated": false
+}

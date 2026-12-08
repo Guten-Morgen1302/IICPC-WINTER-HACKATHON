@@ -2,6 +2,8 @@
 
 PS3 "AI Interviewer", IICPC Winter Hackathon 2026. One participant. The interviewer is a local, offline, CPU-only program. A small sentence-encoder model reads answers and returns only typed signals over evidence IDs. Every verdict, level, ranking and quote comes from deterministic code over those signals and over facts read from the repositories.
 
+**Length note (limit 2,500 words, hard limit 5,000):** this file is longer than 2,500 words because it holds the tables the problem statement asks for (every heuristic with its threshold and source, the Judge ablation, the latency report) and a full list of where the system fails, plus the bonus pipeline. Most of the words are table cells.
+
 ## 1. Run it
 
 ```bash
@@ -183,3 +185,16 @@ Limits: `start` 600 s, other calls 15 s watchdog, RAM under 12 GB. With 22 `reco
 9. **Small samples.** Slices have 27 to 160 answers and interview cells 3 interviews. The false-Not-Author bound is 11.7% per project; the 2% target is neither demonstrated nor refuted.
 10. **The Gate 5 `lexical.json` table was refit** on the larger corpus, so Gate 5's printed numbers were under the older table.
 11. **Not built.** A late comment-only commit signal (it needs commit diffs). Copilot mode was not benchmarked; the ad-hoc (`asked`) path was benchmarked only in the Gate 6 answer-level slice. The bonus JD-to-candidate search pipeline was not built.
+
+## 8. Bonus: JD-to-candidate sourcing pipeline (`bonus_sourcing/`)
+
+A separate program, not part of the interviews or the offline image (`.dockerignore` leaves it out). It is the only code that uses the internet. Its terms and limits are in `RESEARCH.md` section 5 and `bonus_sourcing/README.md`.
+
+1. **Requirements or refusal.** A deterministic parser turns the Must have and Nice to have bullets into requirements (weights 2 and 1) mapped to skills public code can show. It refuses with a reason when no list is found or fewer than 2 requirements are checkable ("rockstar, team player" is refused; tested).
+2. **Search.** At most 3 repository searches on the official GitHub REST API, owners who are people (not organisations, bots or deny-listed handles) become candidates.
+3. **Verify from code, not words.** For up to 2 of each candidate's own non-fork repositories: owner commit share, source and test file counts, language and keywords. A requirement counts only with a cited repository and detail. Score = weighted share of checkable requirements with evidence. What code cannot show (design reasoning) goes to `to_probe_in_interview`.
+4. **Compliance checks built in.** No email, name, bio or contact field is collected and nothing is sent to anyone; deny-list and `--redact`; sequential client, spaced calls (6.5 s between unauthenticated searches), hard call budget, response cache, stop at the first real rate-limit response; a token only from `GITHUB_TOKEN`, never logged. GitHub's section 7 bars using its data to send unsolicited email or to sell personal data to recruiters, so the output is links for a human to review, and a real product would need legal review (not done).
+5. **How it feeds the offline engine.** `--bundles` writes each candidate in the starter kit's folder format (resume from public repository facts, `repos/<name>.bundle` on `main`, a placeholder build result that says "NOT BUILT" because candidate code is never run). The kit's validator accepts all four folders from the sample run, and `evidence_engine.brief.prepare` ingested one (2 repositories, 6 requirements). The sourced person is then interviewed like any other candidate; the pipeline's evidence is a lead, not a verdict.
+6. **Tests and sample.** 21 offline tests with mocked API responses (`python -m pytest bonus_sourcing/tests -q`); one real run is saved in `bonus_sourcing/sample_output/` (4 candidates, scores 1.00, 0.75, 0.75 and 0.25 on the shared sample JD).
+7. **Limits.** Commit share is not authorship. Only 2 repositories per person are checked. The sample JD names no language, so the search is not role-specific and the sample candidates are arbitrary matching developers. Unauthenticated limits are per IP and were already used up when the first live run started, which cost a 30-minute wait. Only GitHub is used; LinkedIn and other sites are not.
+
