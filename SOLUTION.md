@@ -45,6 +45,8 @@ The overall flow looks like this:
                      v
            Report and Candidate Rank
 
+[![Architecture diagram of guten-morgen1302/iicpc-winter-hackathon](docs/img/architecture.png)](https://gitdiagram.com/guten-morgen1302/iicpc-winter-hackathon?utm_source=readme&utm_medium=picture)
+
 Each component has a separate responsibility. This makes it easier to test or replace one component without changing the whole system.
 
 ## 3. Understanding the repository
