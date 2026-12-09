@@ -52,3 +52,5 @@ Measured on the dev machine (Docker Desktop, WSL2): image build with the model d
 - `starter-kit/`: the organisers' harness and sample candidates (unmodified).
 
 No network at run time; the encoder weights and packages are pinned exactly (`scripts/model_hashes.json`, `requirements-models.txt`) and baked into the image.
+
+[![Architecture diagram of guten-morgen1302/iicpc-winter-hackathon](https://gitdiagram.com/guten-morgen1302/iicpc-winter-hackathon/diagram.png)](https://gitdiagram.com/guten-morgen1302/iicpc-winter-hackathon?utm_source=readme&utm_medium=picture)
