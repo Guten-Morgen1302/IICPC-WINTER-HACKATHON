@@ -109,7 +109,8 @@ Interview mechanics: [docs/interview.md](docs/interview.md). Every heuristic wit
 | `start()` (clean prep) | 4.49 s mean / 7.86 s max | 600 s |
 | `record()` | 0.388 s mean / 0.982 s max | 20 s per call (engine watchdog 15 s) |
 | `suggest()`, `asked()`, `notes`, `report` | about 1 ms each (max 2 ms) | 20 s per call |
-| Peak RSS | 589 MB (cgroup peak 455 MB) | 12 GB RAM |
+| `rank()` (5 final reports, separate from the interviews) | 4.6 ms mean / 5.8 ms max for the call; 0.25 s for a fresh process; 1.4 s mean for a full `docker run` | 600 s |
+| Peak RSS | 589 MB for interviews (cgroup peak 455 MB); 23 MB for `rank` | 12 GB RAM |
 | VRAM | 0 (CPU torch) | 16 GB |
 | Docker image | 2.04 GB | n/a |
 
@@ -157,3 +158,19 @@ docs/                             performance, ablation, calibration, signals, i
 starter-kit/                      the organisers' harness and sample candidates (unmodified)
 RESEARCH.md, SOLUTION.md          the written documents
 ```
+
+## Credits and licences
+
+This project is built on open-source software and one open pre-trained model. Each keeps its own licence and none is modified; the model weights are downloaded at image build time from their pinned revision and are not stored in this repository.
+
+| Component | Used for | Licence |
+|---|---|---|
+| [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (revision `1110a243`) | the shipped `encoder` Judge | Apache-2.0 (per its model card) |
+| [PyTorch](https://pytorch.org) `torch` 2.14.0 (CPU build) | runs the encoder | BSD-3-Clause (the wheel's metadata lists BSD, MIT, Apache-2.0 and BSL-1.0 parts) |
+| [`transformers`](https://github.com/huggingface/transformers) 5.17.0 | tokenizer and model loading | Apache-2.0 |
+| [`huggingface_hub`](https://github.com/huggingface/huggingface_hub) 1.31.0 | pinned, checksummed model download at build time | Apache-2.0 |
+| [NumPy](https://numpy.org) 2.2.3 | arrays | BSD-3-Clause |
+| [pytest](https://pytest.org) 9.1.1 | the test suite (test image only) | MIT |
+| [`requests`](https://github.com/psf/requests) 2.33.1 | `bonus_sourcing` GitHub REST client (not in the offline image) | Apache-2.0 |
+
+Their own dependencies (for example `safetensors` and `tokenizers`) come with them under their own licences. The starter kit and its sample candidates belong to the organisers. `bonus_sourcing` queries only public GitHub data through the official API; see [bonus_sourcing/README.md](bonus_sourcing/README.md) for the terms it follows.

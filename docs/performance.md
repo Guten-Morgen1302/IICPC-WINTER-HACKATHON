@@ -21,6 +21,21 @@ n is small; p95 over 22 calls is nearly the max. Both machines: 8 logical CPUs, 
 Limits for comparison: `start` 600 s, other calls 15 s watchdog, RAM under 12 GB. Every call is far inside them.
 `record()` is the only call that runs the model; the encoder is warmed at `start` (README sentences pre-embedded), which removed the first-call spike seen earlier.
 
+## `rank()` (measured 2026-12-11, container `submission:gate8`, `--network none --pull never`)
+
+Input: the 5 final reports of `eval/rank_demo.py` (candidates 01, 02, 03 genuine, 01 bluffer, 02 skimmer; saved in `runs/rank-demo.json`) plus the starter-kit job description. No interview is run in this measurement. `rank()` loads no model and keeps no interview state.
+
+| metric | measured | limit |
+|---|---|---|
+| `Engine().rank()` call alone, 20 calls on fresh objects | 4.57 ms mean / 5.82 ms max (first call 4.88 ms) | 600 s |
+| `import evidence_engine.engine` (once per process) | 0.50 s | |
+| fresh `python -m evidence_engine` process, one `rank` request on stdin, 5 runs (inside the container) | 0.248 s mean / 0.297 s max | 600 s |
+| full `docker run` from the host, container start included, 5 runs | 1.38 s mean / 1.22 s min / 1.62 s max | 600 s |
+| engine-reported `elapsed_s` for the request (3 runs) | 0.014 to 0.030 s | |
+| peak RSS of the `rank` process | 23.2 MB | 12 GB |
+
+The ranking from the separate process matched the in-process ranking, and the reply carried all 5 candidates. Only 5 reports were timed, so the numbers say nothing about hundreds of candidates. The cgroup peak and a host (non-container) number were not measured for `rank()`.
+
 ## Docker image
 
 - Final image `submission:gate7`: **2.04 GB** (python:3.11.18-slim-trixie, CPU torch 2.14.0, transformers 5.17.0, encoder weights 88 MB, SHA-256 pinned).
