@@ -154,7 +154,7 @@ bonus_sourcing/                   isolated JD-to-candidate sourcing pipeline, te
 eval/                             benchmark, ablation, calibration, personas, mutations, perf, rank demo, Colab notebook
 scripts/                          gate.sh, repro-all.sh, smoke.sh, test-in-docker.sh, WSL helpers, model fetch + hashes
 tests/                            pytest suite (177 tests) and the smoke fixture
-docs/                             performance, ablation, calibration, signals, interview, protocol, errors, design, research notes
+docs/                             performance, ablation, calibration, signals, interview, protocol, errors, design, research notes, architecture diagram (docs/img/)
 starter-kit/                      the organisers' harness and sample candidates (unmodified)
 RESEARCH.md, SOLUTION.md          the written documents
 ```

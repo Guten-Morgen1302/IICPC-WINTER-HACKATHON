@@ -6,9 +6,13 @@
 
 Written to docs/research/commercial-ai-interviewers.md (HackerRank Chakra help articles, CodeSignal, CoderPad, HireVue read; Mercor blocked by bot protection and micro1 no longer shows an interviewer product, both left as open items for a manual read).
 
-### Bonus pipeline: JD to candidate search
+### DONE 2026-12-09: Bonus pipeline, JD to candidate search
 
-**What:** Turn a vague job description into must-have and nice-to-have requirements and search the public internet for candidates, verifying each.
+Built as `bonus_sourcing/` (separate from the offline image): refuses a vague job description, searches public GitHub through the official REST API, verifies from code signals, writes ranked candidates and optional harness-format bundles. 21 offline tests; one real sample run in `bonus_sourcing/sample_output/`. Its terms and rate-limit notes are in `bonus_sourcing/README.md`.
+
+Open before the repository goes public: rerun with `--redact` and replace the sample output (it holds four real third-party GitHub handles).
+
+**Original note.** **What:** Turn a vague job description into must-have and nice-to-have requirements and search the public internet for candidates, verifying each.
 
 **Why:** Worth up to 10 bonus points; judged as a pipeline idea.
 
@@ -29,3 +33,4 @@ Written to docs/research/commercial-ai-interviewers.md (HackerRank Chakra help a
 **Effort:** M
 **Priority:** P4
 **Depends on:** Docker submission working
+**Status:** not done. Docker is the submission form; `eval/colab_llm_ablation.ipynb` is a separate notebook that only measures the experimental `llm` Judge and has never been run.

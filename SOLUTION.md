@@ -257,7 +257,11 @@ Inside the Docker container, the average answer-processing time was 0.388 second
 
 Peak RSS memory usage was 589 MB. GPU memory usage was zero.
 
-These results are from a small benchmark and should not be treated as production-level accuracy.
+Preparing a candidate with start took 4.49 seconds on average and 7.86 seconds at most. The limit is 10 minutes.
+
+Ranking five final reports took 4.57 milliseconds on average inside the container. A full docker run of the same ranking took about 1.4 seconds, and the process used 23 MB of memory.
+
+The Docker image is 2.04 GB.These results are from a small benchmark and should not be treated as production-level accuracy.
 
 ## 11. Candidate ranking
 
@@ -282,6 +286,12 @@ The separate pipeline converts job requirements into searchable technical skills
 It checks repository information, languages, source files, tests and contributor information.
 
 It does not collect contact details or send messages.
+
+If the job description is too vague, it refuses and gives the reason instead of guessing.
+
+It uses only the public GitHub API, follows its rate limits and stops at the first rate limit response.
+
+The pipeline has 21 offline tests with mocked GitHub responses.
 
 The pipeline uses request limits, caching and a deny-list.
 
@@ -309,7 +319,7 @@ This means the experiments may favour my implementation.
 
 There is no independent held-out accuracy benchmark. The results also do not establish that the intended 2% false-accusation target has been achieved.
 
-Copilot mode was not fully benchmarked.
+Copilot mode was not fully benchmarked. It was run for all six sample candidates in both modes to check the output format and repeat runs, but its answers were not scored.
 
 ## 14. What I would improve with more time
 

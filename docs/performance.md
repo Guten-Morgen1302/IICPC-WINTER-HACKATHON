@@ -38,7 +38,7 @@ The ranking from the separate process matched the in-process ranking, and the re
 
 ## Docker image
 
-- Final image `submission:gate7`: **2.04 GB** (python:3.11.18-slim-trixie, CPU torch 2.14.0, transformers 5.17.0, encoder weights 88 MB, SHA-256 pinned).
+- Final image `submission:gate8` (the submission tag; same size and same engine code and Dockerfile as `submission:gate7`, which the numbers above were measured on; `git diff` of `evidence_engine/` and `Dockerfile` between the two is empty): **2.04 GB** (python:3.11.18-slim-trixie, CPU torch 2.14.0, transformers 5.17.0, encoder weights 88 MB, SHA-256 pinned).
   An earlier build that also carried the NLI and LLM weights was 7.65 GB; those arms were dropped from the image (`requirements-llm.txt` documents the experimental `llm` arm).
 - Build time with a cold cache: 535 to 823 s (network needed at build time only: pip and the pinned model files). Run time needs no network (`HF_HUB_OFFLINE=1`).
 - Run footprint: the 455 MB cgroup peak above.

@@ -16,7 +16,7 @@ python -m bonus_sourcing --jd starter-kit/ranking/job_description.md --out runs/
 #   --redact    replace handles with hashes and drop profile URLs in candidates.json
 #   --denylist FILE   handles to skip, one per line (do-not-contact requests)
 #   GITHUB_TOKEN=...  optional environment variable: raises the limits; never printed or stored
-python -m pytest bonus_sourcing/tests -q     # 19 tests, all GitHub responses mocked, no network
+python -m pytest bonus_sourcing/tests -q     # 21 tests, all GitHub responses mocked, no network
 ```
 
 Exit code 0 = candidates written, 2 = job description refused as too vague, 3 = stopped by the API limits with nothing found.
